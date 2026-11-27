@@ -62,9 +62,7 @@ class LifeCalendarSettings extends Table {
 
   DateTimeColumn get birthDate => dateTime()();
 
-  IntColumn get startAge => integer()();
-
-  IntColumn get targetAge => integer()();
+  IntColumn get targetAge => integer().withDefault(const Constant(80))();
 
   DateTimeColumn get startedAt => dateTime()();
 
@@ -74,8 +72,7 @@ class LifeCalendarSettings extends Table {
   @override
   List<String> get customConstraints => [
     'CHECK (id = 1)',
-    'CHECK (start_age >= 0)',
-    'CHECK (target_age > start_age)',
+    'CHECK (target_age > 0)',
   ];
 }
 

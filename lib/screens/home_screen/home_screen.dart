@@ -5,6 +5,7 @@ import 'package:daily/cubits/life_calendar/life_calendar_state.dart';
 import 'package:daily/cubits/notes/notes_cubit.dart';
 import 'package:daily/cubits/reviews/reviews_cubit.dart';
 import 'package:daily/cubits/tasks/tasks_cubit.dart';
+import 'package:daily/data/data_utils/life_calendar_calculator.dart';
 import 'package:daily/screens/summary_screen/summary_screen.dart';
 import 'package:daily/screens/week_life_calendar/week_life_calendar_screen.dart';
 import 'package:daily/utils/app_theme.dart';
@@ -166,9 +167,13 @@ class _HomeScreenState extends State<HomeScreen> {
               FilledButton(
                 onPressed: () async {
                   final age = int.tryParse(controller.text);
+                  final currentAge = LifeCalendarCalculator().calculateAge(
+                    birthDate: state.settings.birthDate,
+                    date: AppDateUtils.today,
+                  );
 
                   if (age == null ||
-                      age <= state.settings.startAge ||
+                      age <= currentAge ||
                       age > 120) {
                     return;
                   }

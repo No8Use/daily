@@ -78,7 +78,7 @@ class LifeCalendarCubit extends Cubit<LifeCalendarState> {
 
   Future<void> configure({
     required DateTime birthDate,
-    required int targetAge,
+    int targetAge = 80,
   }) async {
     try {
       _calculator.validateConfiguration(

@@ -22,6 +22,8 @@ class WeekLifeCalendarScreen extends StatelessWidget {
   }
 }
 
+const Color _futureWeekColor = Color(0xFF48505C);
+
 class _WeekLifeCalendarView extends StatefulWidget {
   const _WeekLifeCalendarView();
 
@@ -88,14 +90,29 @@ class _WeekLifeCalendarViewState
     }
   }
 
-  void _resetZoom() {
-    _transformationController.value = Matrix4.identity()
-      ..scale(_fitScale);
+  Matrix4 _getCenteredMatrix({
+    required double scale,
+    required Size viewportSize,
+    required Size canvasSize,
+  }) {
+    final dx = (viewportSize.width - canvasSize.width * scale) / 2;
+    final dy = (viewportSize.height - canvasSize.height * scale) / 2;
+    return Matrix4.identity()
+      ..translate(dx, dy)
+      ..scale(scale);
   }
 
-  void _zoomBy(double factor) {
+  void _resetZoom(Size viewportSize, Size canvasSize) {
+    _transformationController.value = _getCenteredMatrix(
+      scale: _fitScale,
+      viewportSize: viewportSize,
+      canvasSize: canvasSize,
+    );
+  }
+
+  void _zoomBy(double factor, Size viewportSize) {
     final currentScale =
-    _transformationController.value.getMaxScaleOnAxis();
+        _transformationController.value.getMaxScaleOnAxis();
 
     final nextScale = (currentScale * factor)
         .clamp(_minScale, _maxScale)
@@ -106,23 +123,27 @@ class _WeekLifeCalendarViewState
     }
 
     final focalPoint = Offset(
-      MediaQuery.sizeOf(context).width / 2,
-      MediaQuery.sizeOf(context).height / 2,
+      viewportSize.width / 2,
+      viewportSize.height / 2,
     );
 
     final scenePoint = _transformationController.toScene(
       focalPoint,
     );
 
+    final nextDx = focalPoint.dx - scenePoint.dx * nextScale;
+    final nextDy = focalPoint.dy - scenePoint.dy * nextScale;
+
     _transformationController.value = Matrix4.identity()
-      ..translate(
-        focalPoint.dx - scenePoint.dx * nextScale,
-        focalPoint.dy - scenePoint.dy * nextScale,
-      )
+      ..translate(nextDx, nextDy)
       ..scale(nextScale);
   }
 
-  void _applyInitialTransform(double fitScale) {
+  void _applyInitialTransform(
+    double fitScale,
+    Size viewportSize,
+    Size canvasSize,
+  ) {
     if (_initialTransformApplied) return;
 
     _initialTransformApplied = true;
@@ -130,8 +151,11 @@ class _WeekLifeCalendarViewState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
-      _transformationController.value = Matrix4.identity()
-        ..scale(fitScale);
+      _transformationController.value = _getCenteredMatrix(
+        scale: fitScale,
+        viewportSize: viewportSize,
+        canvasSize: canvasSize,
+      );
     });
   }
 
@@ -295,47 +319,14 @@ class _WeekLifeCalendarViewState
 
         return Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Life calendar',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge,
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${state.totalWeeks} недель · '
-                              'цель ${state.settings.targetAge} лет',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Обновить календарь',
-                    onPressed: cubit.refresh,
-                    icon: const Icon(Icons.refresh),
-                  ),
-                ],
-              ),
-            ),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final viewportWidth = constraints.maxWidth;
                   final viewportHeight = constraints.maxHeight;
+
+                  final viewportSize = Size(viewportWidth, viewportHeight);
+                  final canvasSize = Size(canvasWidth, canvasHeight);
 
                   final fitScale = math.min(
                     viewportWidth / canvasWidth,
@@ -351,7 +342,11 @@ class _WeekLifeCalendarViewState
                     fitScale * 20,
                   );
 
-                  _applyInitialTransform(fitScale);
+                  _applyInitialTransform(
+                    fitScale,
+                    viewportSize,
+                    canvasSize,
+                  );
 
                   return Stack(
                     children: [
@@ -361,13 +356,15 @@ class _WeekLifeCalendarViewState
                           child: ClipRect(
                             child: InteractiveViewer(
                               transformationController:
-                              _transformationController,
+                                  _transformationController,
                               constrained: false,
-                              alignment: Alignment.center,
+                              alignment: Alignment.topLeft,
                               minScale: _minScale,
                               maxScale: _maxScale,
-                              boundaryMargin:
-                              const EdgeInsets.all(300),
+                              boundaryMargin: EdgeInsets.symmetric(
+                                horizontal: viewportWidth * 0.8,
+                                vertical: viewportHeight * 0.8,
+                              ),
                               panEnabled: true,
                               scaleEnabled: true,
                               clipBehavior: Clip.hardEdge,
@@ -378,9 +375,9 @@ class _WeekLifeCalendarViewState
                                   behavior: HitTestBehavior.opaque,
                                   onTapUp: (details) {
                                     final index =
-                                    _getWeekIndexAtPosition(
+                                        _getWeekIndexAtPosition(
                                       position:
-                                      details.localPosition,
+                                          details.localPosition,
                                       totalWeeks: totalWeeks,
                                     );
 
@@ -402,33 +399,31 @@ class _WeekLifeCalendarViewState
                                     painter: _LifeCalendarPainter(
                                       totalWeeks: totalWeeks,
                                       selectedWeekIndex:
-                                      _selectedWeekIndex,
+                                          _selectedWeekIndex,
                                       currentWeekIndex:
-                                      currentWeekIndex,
+                                          currentWeekIndex,
                                       trackingStartWeekIndex:
-                                      trackingStartWeekIndex,
+                                          trackingStartWeekIndex,
                                       weeksPerRow: _weeksPerRow,
                                       cellSize: _cellSize,
                                       cellGap: _cellGap,
                                       padding: _canvasPadding,
                                       weeklyScores:
-                                      state.weeklyScores,
+                                          state.weeklyScores,
                                       isSunday:
-                                      AppDateUtils.today.weekday ==
-                                          DateTime.sunday,
-                                      futureColor: Theme.of(context)
-                                          .colorScheme
-                                          .surfaceContainerHighest,
+                                          AppDateUtils.today.weekday ==
+                                              DateTime.sunday,
+                                      futureColor: _futureWeekColor,
                                       neutralColor: Colors.blueGrey
                                           .withValues(alpha: 0.35),
                                       currentColor:
-                                      Colors.blueGrey.shade500,
+                                          Colors.blueGrey.shade500,
                                       currentBorderColor:
-                                      AppColors.secondary,
+                                          AppColors.secondary,
                                       selectedBorderColor:
-                                      Theme.of(context)
-                                          .colorScheme
-                                          .primary,
+                                          Theme.of(context)
+                                              .colorScheme
+                                              .primary,
                                     ),
                                   ),
                                 ),
@@ -444,9 +439,14 @@ class _WeekLifeCalendarViewState
                         right: 12,
                         bottom: 12,
                         child: _ZoomControls(
-                          onZoomIn: () => _zoomBy(1.5),
-                          onZoomOut: () => _zoomBy(1 / 1.5),
-                          onReset: _resetZoom,
+                          onZoomIn: () =>
+                              _zoomBy(1.5, viewportSize),
+                          onZoomOut: () =>
+                              _zoomBy(1 / 1.5, viewportSize),
+                          onReset: () => _resetZoom(
+                            viewportSize,
+                            canvasSize,
+                          ),
                         ),
                       ),
                     ],
@@ -454,9 +454,9 @@ class _WeekLifeCalendarViewState
                 },
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 8, 16, 14),
-              child: _CalendarLegend(),
+              child: _CalendarLegend(totalWeeks: state.totalWeeks, targetAge: state.settings.targetAge,),
             ),
           ],
         );
@@ -507,32 +507,50 @@ class _ZoomControls extends StatelessWidget {
 }
 
 class _CalendarLegend extends StatelessWidget {
-  const _CalendarLegend();
+  const _CalendarLegend({
+    required this.totalWeeks,
+    required this.targetAge
+  });
+
+  final int totalWeeks;
+  final int targetAge;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 14,
-      runSpacing: 8,
-      alignment: WrapAlignment.center,
+    return Column(
       children: [
-        _LegendItem(
-          color: Colors.blueGrey.shade500,
-          label: 'Текущая неделя',
+        Text(
+          '$totalWeeks недель · '
+              'цель $targetAge лет',
+          style: Theme.of(context)
+              .textTheme
+              .bodySmall
+              ?.copyWith(
+            color: AppColors.textSecondary,
+          ),
         ),
-        _LegendItem(
-          color: Colors.red.shade400,
-          label: 'Низкая оценка',
-        ),
-        _LegendItem(
-          color: Colors.green.shade500,
-          label: 'Высокая оценка',
-        ),
-        _LegendItem(
-          color: Theme.of(context)
-              .colorScheme
-              .surfaceContainerHighest,
-          label: 'Будущее',
+        Wrap(
+          spacing: 14,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            _LegendItem(
+              color: Colors.blueGrey.shade500,
+              label: 'Текущая неделя',
+            ),
+            _LegendItem(
+              color: Colors.red.shade400,
+              label: 'Низкая оценка',
+            ),
+            _LegendItem(
+              color: Colors.green.shade500,
+              label: 'Высокая оценка',
+            ),
+            _LegendItem(
+              color: _futureWeekColor,
+              label: 'Будущее',
+            ),
+          ],
         ),
       ],
     );

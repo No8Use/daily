@@ -14,7 +14,7 @@ class LifeCalendarRepository {
 
   Future<void> saveSettings({
     required DateTime birthDate,
-    required int targetAge,
+    int targetAge = 80,
   }) async {
     final existing = await getSettings();
 
