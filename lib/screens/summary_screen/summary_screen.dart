@@ -16,9 +16,9 @@ import 'package:daily/utils/backup_service.dart' as utils;
 import 'package:daily/utils/date_utils.dart';
 import 'package:daily/utils/service_locator.dart';
 import 'package:daily/widgets/custom_contribution_heatmap.dart';
-import 'package:daily/widgets/habits_list.dart';
+import 'package:daily/widgets/lists/habits_list.dart';
+import 'package:daily/widgets/lists/tasks_list.dart';
 import 'package:daily/widgets/notes_reminder_list.dart';
-import 'package:daily/widgets/tasks_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

@@ -1765,15 +1765,15 @@ class $LifeCalendarSettingsTable extends LifeCalendarSettings
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
-  static const VerificationMeta _startAgeMeta = const VerificationMeta(
-    'startAge',
+  static const VerificationMeta _birthDateMeta = const VerificationMeta(
+    'birthDate',
   );
   @override
-  late final GeneratedColumn<int> startAge = GeneratedColumn<int>(
-    'start_age',
+  late final GeneratedColumn<DateTime> birthDate = GeneratedColumn<DateTime>(
+    'birth_date',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
   static const VerificationMeta _targetAgeMeta = const VerificationMeta(
@@ -1785,7 +1785,8 @@ class $LifeCalendarSettingsTable extends LifeCalendarSettings
     aliasedName,
     false,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(80),
   );
   static const VerificationMeta _startedAtMeta = const VerificationMeta(
     'startedAt',
@@ -1799,7 +1800,7 @@ class $LifeCalendarSettingsTable extends LifeCalendarSettings
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, startAge, targetAge, startedAt];
+  List<GeneratedColumn> get $columns => [id, birthDate, targetAge, startedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1815,21 +1816,19 @@ class $LifeCalendarSettingsTable extends LifeCalendarSettings
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
-    if (data.containsKey('start_age')) {
+    if (data.containsKey('birth_date')) {
       context.handle(
-        _startAgeMeta,
-        startAge.isAcceptableOrUnknown(data['start_age']!, _startAgeMeta),
+        _birthDateMeta,
+        birthDate.isAcceptableOrUnknown(data['birth_date']!, _birthDateMeta),
       );
     } else if (isInserting) {
-      context.missing(_startAgeMeta);
+      context.missing(_birthDateMeta);
     }
     if (data.containsKey('target_age')) {
       context.handle(
         _targetAgeMeta,
         targetAge.isAcceptableOrUnknown(data['target_age']!, _targetAgeMeta),
       );
-    } else if (isInserting) {
-      context.missing(_targetAgeMeta);
     }
     if (data.containsKey('started_at')) {
       context.handle(
@@ -1852,9 +1851,9 @@ class $LifeCalendarSettingsTable extends LifeCalendarSettings
         DriftSqlType.int,
         data['${effectivePrefix}id'],
       )!,
-      startAge: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}start_age'],
+      birthDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}birth_date'],
       )!,
       targetAge: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -1876,12 +1875,12 @@ class $LifeCalendarSettingsTable extends LifeCalendarSettings
 class LifeCalendarSetting extends DataClass
     implements Insertable<LifeCalendarSetting> {
   final int id;
-  final int startAge;
+  final DateTime birthDate;
   final int targetAge;
   final DateTime startedAt;
   const LifeCalendarSetting({
     required this.id,
-    required this.startAge,
+    required this.birthDate,
     required this.targetAge,
     required this.startedAt,
   });
@@ -1889,7 +1888,7 @@ class LifeCalendarSetting extends DataClass
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['start_age'] = Variable<int>(startAge);
+    map['birth_date'] = Variable<DateTime>(birthDate);
     map['target_age'] = Variable<int>(targetAge);
     map['started_at'] = Variable<DateTime>(startedAt);
     return map;
@@ -1898,7 +1897,7 @@ class LifeCalendarSetting extends DataClass
   LifeCalendarSettingsCompanion toCompanion(bool nullToAbsent) {
     return LifeCalendarSettingsCompanion(
       id: Value(id),
-      startAge: Value(startAge),
+      birthDate: Value(birthDate),
       targetAge: Value(targetAge),
       startedAt: Value(startedAt),
     );
@@ -1911,7 +1910,7 @@ class LifeCalendarSetting extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LifeCalendarSetting(
       id: serializer.fromJson<int>(json['id']),
-      startAge: serializer.fromJson<int>(json['startAge']),
+      birthDate: serializer.fromJson<DateTime>(json['birthDate']),
       targetAge: serializer.fromJson<int>(json['targetAge']),
       startedAt: serializer.fromJson<DateTime>(json['startedAt']),
     );
@@ -1921,7 +1920,7 @@ class LifeCalendarSetting extends DataClass
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'startAge': serializer.toJson<int>(startAge),
+      'birthDate': serializer.toJson<DateTime>(birthDate),
       'targetAge': serializer.toJson<int>(targetAge),
       'startedAt': serializer.toJson<DateTime>(startedAt),
     };
@@ -1929,19 +1928,19 @@ class LifeCalendarSetting extends DataClass
 
   LifeCalendarSetting copyWith({
     int? id,
-    int? startAge,
+    DateTime? birthDate,
     int? targetAge,
     DateTime? startedAt,
   }) => LifeCalendarSetting(
     id: id ?? this.id,
-    startAge: startAge ?? this.startAge,
+    birthDate: birthDate ?? this.birthDate,
     targetAge: targetAge ?? this.targetAge,
     startedAt: startedAt ?? this.startedAt,
   );
   LifeCalendarSetting copyWithCompanion(LifeCalendarSettingsCompanion data) {
     return LifeCalendarSetting(
       id: data.id.present ? data.id.value : this.id,
-      startAge: data.startAge.present ? data.startAge.value : this.startAge,
+      birthDate: data.birthDate.present ? data.birthDate.value : this.birthDate,
       targetAge: data.targetAge.present ? data.targetAge.value : this.targetAge,
       startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
     );
@@ -1951,7 +1950,7 @@ class LifeCalendarSetting extends DataClass
   String toString() {
     return (StringBuffer('LifeCalendarSetting(')
           ..write('id: $id, ')
-          ..write('startAge: $startAge, ')
+          ..write('birthDate: $birthDate, ')
           ..write('targetAge: $targetAge, ')
           ..write('startedAt: $startedAt')
           ..write(')'))
@@ -1959,13 +1958,13 @@ class LifeCalendarSetting extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(id, startAge, targetAge, startedAt);
+  int get hashCode => Object.hash(id, birthDate, targetAge, startedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is LifeCalendarSetting &&
           other.id == this.id &&
-          other.startAge == this.startAge &&
+          other.birthDate == this.birthDate &&
           other.targetAge == this.targetAge &&
           other.startedAt == this.startedAt);
 }
@@ -1973,32 +1972,31 @@ class LifeCalendarSetting extends DataClass
 class LifeCalendarSettingsCompanion
     extends UpdateCompanion<LifeCalendarSetting> {
   final Value<int> id;
-  final Value<int> startAge;
+  final Value<DateTime> birthDate;
   final Value<int> targetAge;
   final Value<DateTime> startedAt;
   const LifeCalendarSettingsCompanion({
     this.id = const Value.absent(),
-    this.startAge = const Value.absent(),
+    this.birthDate = const Value.absent(),
     this.targetAge = const Value.absent(),
     this.startedAt = const Value.absent(),
   });
   LifeCalendarSettingsCompanion.insert({
     this.id = const Value.absent(),
-    required int startAge,
-    required int targetAge,
+    required DateTime birthDate,
+    this.targetAge = const Value.absent(),
     required DateTime startedAt,
-  }) : startAge = Value(startAge),
-       targetAge = Value(targetAge),
+  }) : birthDate = Value(birthDate),
        startedAt = Value(startedAt);
   static Insertable<LifeCalendarSetting> custom({
     Expression<int>? id,
-    Expression<int>? startAge,
+    Expression<DateTime>? birthDate,
     Expression<int>? targetAge,
     Expression<DateTime>? startedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (startAge != null) 'start_age': startAge,
+      if (birthDate != null) 'birth_date': birthDate,
       if (targetAge != null) 'target_age': targetAge,
       if (startedAt != null) 'started_at': startedAt,
     });
@@ -2006,13 +2004,13 @@ class LifeCalendarSettingsCompanion
 
   LifeCalendarSettingsCompanion copyWith({
     Value<int>? id,
-    Value<int>? startAge,
+    Value<DateTime>? birthDate,
     Value<int>? targetAge,
     Value<DateTime>? startedAt,
   }) {
     return LifeCalendarSettingsCompanion(
       id: id ?? this.id,
-      startAge: startAge ?? this.startAge,
+      birthDate: birthDate ?? this.birthDate,
       targetAge: targetAge ?? this.targetAge,
       startedAt: startedAt ?? this.startedAt,
     );
@@ -2024,8 +2022,8 @@ class LifeCalendarSettingsCompanion
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
-    if (startAge.present) {
-      map['start_age'] = Variable<int>(startAge.value);
+    if (birthDate.present) {
+      map['birth_date'] = Variable<DateTime>(birthDate.value);
     }
     if (targetAge.present) {
       map['target_age'] = Variable<int>(targetAge.value);
@@ -2040,7 +2038,7 @@ class LifeCalendarSettingsCompanion
   String toString() {
     return (StringBuffer('LifeCalendarSettingsCompanion(')
           ..write('id: $id, ')
-          ..write('startAge: $startAge, ')
+          ..write('birthDate: $birthDate, ')
           ..write('targetAge: $targetAge, ')
           ..write('startedAt: $startedAt')
           ..write(')'))
@@ -3654,14 +3652,14 @@ typedef $$DailyReviewsTableProcessedTableManager =
 typedef $$LifeCalendarSettingsTableCreateCompanionBuilder =
     LifeCalendarSettingsCompanion Function({
       Value<int> id,
-      required int startAge,
-      required int targetAge,
+      required DateTime birthDate,
+      Value<int> targetAge,
       required DateTime startedAt,
     });
 typedef $$LifeCalendarSettingsTableUpdateCompanionBuilder =
     LifeCalendarSettingsCompanion Function({
       Value<int> id,
-      Value<int> startAge,
+      Value<DateTime> birthDate,
       Value<int> targetAge,
       Value<DateTime> startedAt,
     });
@@ -3680,8 +3678,8 @@ class $$LifeCalendarSettingsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get startAge => $composableBuilder(
-    column: $table.startAge,
+  ColumnFilters<DateTime> get birthDate => $composableBuilder(
+    column: $table.birthDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3710,8 +3708,8 @@ class $$LifeCalendarSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get startAge => $composableBuilder(
-    column: $table.startAge,
+  ColumnOrderings<DateTime> get birthDate => $composableBuilder(
+    column: $table.birthDate,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3738,8 +3736,8 @@ class $$LifeCalendarSettingsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<int> get startAge =>
-      $composableBuilder(column: $table.startAge, builder: (column) => column);
+  GeneratedColumn<DateTime> get birthDate =>
+      $composableBuilder(column: $table.birthDate, builder: (column) => column);
 
   GeneratedColumn<int> get targetAge =>
       $composableBuilder(column: $table.targetAge, builder: (column) => column);
@@ -3792,24 +3790,24 @@ class $$LifeCalendarSettingsTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                Value<int> startAge = const Value.absent(),
+                Value<DateTime> birthDate = const Value.absent(),
                 Value<int> targetAge = const Value.absent(),
                 Value<DateTime> startedAt = const Value.absent(),
               }) => LifeCalendarSettingsCompanion(
                 id: id,
-                startAge: startAge,
+                birthDate: birthDate,
                 targetAge: targetAge,
                 startedAt: startedAt,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                required int startAge,
-                required int targetAge,
+                required DateTime birthDate,
+                Value<int> targetAge = const Value.absent(),
                 required DateTime startedAt,
               }) => LifeCalendarSettingsCompanion.insert(
                 id: id,
-                startAge: startAge,
+                birthDate: birthDate,
                 targetAge: targetAge,
                 startedAt: startedAt,
               ),

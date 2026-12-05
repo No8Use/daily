@@ -70,7 +70,7 @@ class WeekLifeCalendarGrid extends StatelessWidget {
                             ? AppColors.primary.withValues(
                           alpha: 0.65,
                         )
-                            : AppColors.surfaceVariant,
+                            : const Color(0xFF48505C),
                         borderRadius: BorderRadius.circular(2),
                         border: Border.all(
                           color: isSelected || isCurrent

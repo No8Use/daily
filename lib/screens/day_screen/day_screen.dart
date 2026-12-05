@@ -13,9 +13,8 @@ import 'package:daily/utils/app_hints.dart';
 import 'package:daily/utils/app_theme.dart';
 import 'package:daily/utils/date_utils.dart';
 import 'package:daily/utils/service_locator.dart';
-import 'package:daily/widgets/habits_list.dart';
-import 'package:daily/widgets/task_card.dart';
-import 'package:daily/widgets/tasks_list.dart';
+import 'package:daily/widgets/lists/habits_list.dart';
+import 'package:daily/widgets/lists/tasks_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 

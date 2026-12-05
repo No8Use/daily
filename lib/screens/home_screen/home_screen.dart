@@ -5,6 +5,7 @@ import 'package:daily/cubits/life_calendar/life_calendar_state.dart';
 import 'package:daily/cubits/notes/notes_cubit.dart';
 import 'package:daily/cubits/reviews/reviews_cubit.dart';
 import 'package:daily/cubits/tasks/tasks_cubit.dart';
+import 'package:daily/data/data_utils/life_calendar_calculator.dart';
 import 'package:daily/screens/summary_screen/summary_screen.dart';
 import 'package:daily/screens/week_life_calendar/week_life_calendar_screen.dart';
 import 'package:daily/utils/app_theme.dart';
@@ -103,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: const Icon(Icons.more_vert),
                 onSelected: (value) async {
                   if (value == 'target_age') {
-                    await _showTargetAgeDialog(context);
+                    await _showTargetAgeDialog();
                   }
                 },
                 itemBuilder: (_) => const [
@@ -135,58 +136,90 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _showTargetAgeDialog(BuildContext context) async {
-    final cubit = context.read<LifeCalendarCubit>();
+  Future<void> _showTargetAgeDialog() async {
+    final cubit = _lifeCalendarCubit;
     final state = cubit.state;
-
     if (state is! LifeCalendarLoaded) return;
 
-    final controller = TextEditingController(
-      text: state.settings.targetAge.toString(),
+    final currentAge = LifeCalendarCalculator().calculateAge(
+      birthDate: state.settings.birthDate,
+      date: AppDateUtils.today,
     );
 
-    try {
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) {
-          return AlertDialog(
-            title: const Text('Настройки календаря'),
-            content: TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Возраст отображения',
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Отмена'),
-              ),
-              FilledButton(
-                onPressed: () async {
-                  final age = int.tryParse(controller.text);
+    // Больше не создаём controller здесь
+    final newTargetAge = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) {
+        return _TargetAgeDialog(
+          initialAge: state.settings.targetAge,
+          currentAge: currentAge,
+        );
+      },
+    );
 
-                  if (age == null ||
-                      age <= state.settings.startAge ||
-                      age > 120) {
-                    return;
-                  }
-
-                  await cubit.updateTargetAge(age);
-
-                  if (dialogContext.mounted) {
-                    Navigator.pop(dialogContext);
-                  }
-                },
-                child: const Text('Сохранить'),
-              ),
-            ],
-          );
-        },
-      );
-    } finally {
-      controller.dispose();
+    if (newTargetAge != null && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        cubit.updateTargetAge(newTargetAge);
+      });
     }
+  }
+}
+
+class _TargetAgeDialog extends StatefulWidget {
+  final int initialAge;
+  final int currentAge;
+
+  const _TargetAgeDialog({
+    required this.initialAge,
+    required this.currentAge,
+  });
+
+  @override
+  State<_TargetAgeDialog> createState() => _TargetAgeDialogState();
+}
+
+class _TargetAgeDialogState extends State<_TargetAgeDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialAge.toString());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose(); // Уничтожаем только при удалении диалогового окна из дерева
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Настройки календаря'),
+      content: TextField(
+        controller: _controller,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(
+          labelText: 'Возраст отображения',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Отмена'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final age = int.tryParse(_controller.text);
+            if (age == null || age <= widget.currentAge || age > 120) {
+              return;
+            }
+            Navigator.pop(context, age);
+          },
+          child: const Text('Сохранить'),
+        ),
+      ],
+    );
   }
 }
