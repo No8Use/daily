@@ -7,34 +7,21 @@ import 'package:daily/utils/app_theme.dart';
 import 'package:daily/utils/date_utils.dart';
 import 'package:daily/utils/painters/week_life_calendar_painter.dart';
 import 'package:daily/utils/painters/week_life_sticky_headers_painter.dart';
-import 'package:daily/utils/service_locator.dart';
 import 'package:daily/widgets/week_life_calendar_widgets/week_details_bottom_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class WeekLifeCalendarScreen extends StatelessWidget {
+const Color _futureWeekColor = Color(0xFF48505C);
+
+class WeekLifeCalendarScreen extends StatefulWidget {
   const WeekLifeCalendarScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => getIt<LifeCalendarCubit>()..load(),
-      child: const _WeekLifeCalendarView(),
-    );
-  }
+  State<WeekLifeCalendarScreen> createState() =>
+      _WeekLifeCalendarScreenState();
 }
 
-const Color _futureWeekColor = Color(0xFF48505C);
-
-class _WeekLifeCalendarView extends StatefulWidget {
-  const _WeekLifeCalendarView();
-
-  @override
-  State<_WeekLifeCalendarView> createState() =>
-      _WeekLifeCalendarViewState();
-}
-
-class _WeekLifeCalendarViewState extends State<_WeekLifeCalendarView> {
+class _WeekLifeCalendarScreenState extends State<WeekLifeCalendarScreen> {
   static const int _weeksPerRow = 52;
 
   static const double _cellSize = 12;
@@ -58,7 +45,6 @@ class _WeekLifeCalendarViewState extends State<_WeekLifeCalendarView> {
 
   bool _initialTransformApplied = false;
   bool _setupDialogVisible = false;
-  bool _setupWasRequired = false;
 
   @override
   void dispose() {
@@ -214,12 +200,10 @@ class _WeekLifeCalendarViewState extends State<_WeekLifeCalendarView> {
     return BlocConsumer<LifeCalendarCubit, LifeCalendarState>(
       listener: (context, state) {
         if (state is LifeCalendarSetupRequired) {
-          _setupWasRequired = true;
           _scheduleSetupDialog();
         }
 
-        if (state is LifeCalendarLoaded && _setupWasRequired) {
-          _setupWasRequired = false;
+        if (state is LifeCalendarLoaded) {
           _initialTransformApplied = false;
           _selectedWeekIndex = null;
         }
@@ -393,6 +377,7 @@ class _WeekLifeCalendarViewState extends State<_WeekLifeCalendarView> {
                         return CustomPaint(
                           painter: WeekLifeStickyHeadersPainter(
                             matrix: _transformationController.value,
+                            birthDate: state.settings.birthDate,
                             totalWeeks: totalWeeks,
                             weeksPerRow: _weeksPerRow,
                             cellSize: _cellSize,

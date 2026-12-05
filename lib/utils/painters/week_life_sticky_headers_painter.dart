@@ -1,13 +1,10 @@
-
-import 'dart:ui';
-
 import 'package:daily/utils/app_theme.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 class WeekLifeStickyHeadersPainter extends CustomPainter {
   const WeekLifeStickyHeadersPainter({
     required this.matrix,
+    required this.birthDate,
     required this.totalWeeks,
     required this.weeksPerRow,
     required this.cellSize,
@@ -19,6 +16,7 @@ class WeekLifeStickyHeadersPainter extends CustomPainter {
   });
 
   final Matrix4 matrix;
+  final DateTime birthDate;
   final int totalWeeks;
   final int weeksPerRow;
   final double cellSize;
@@ -27,6 +25,24 @@ class WeekLifeStickyHeadersPainter extends CustomPainter {
   final double topHeaderHeight;
   final double rightHeaderWidth;
   final double gridPadding;
+
+  String _getMonthLabel(int month) {
+    const months = [
+      'Янв',
+      'Фев',
+      'Мар',
+      'Апр',
+      'Май',
+      'Июн',
+      'Июл',
+      'Авг',
+      'Сен',
+      'Окт',
+      'Ноя',
+      'Дек',
+    ];
+    return months[(month - 1) % 12];
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -75,23 +91,20 @@ class WeekLifeStickyHeadersPainter extends CustomPainter {
       fontWeight: FontWeight.w500,
     );
 
-    // 1. Top Month Headers (4 months: Jan at col 0, Apr at col 13, Jul at col 26, Oct at col 39)
-    final months = const [
-      (col: 0, label: 'Янв'),
-      (col: 13, label: 'Апр'),
-      (col: 26, label: 'Июл'),
-      (col: 39, label: 'Окт'),
-    ];
-
+    // 1. Top Month Headers (4 months spaced across 52 columns starting from birthDate)
+    final monthCols = [0, 13, 26, 39];
     final monthY = (gridTop - 18.0).clamp(6.0, gridBottom - 18.0);
 
-    for (final m in months) {
-      final colCenterX = x0 + m.col * stride + cellSize / 2;
+    for (final col in monthCols) {
+      final colDate = birthDate.add(Duration(days: col * 7));
+      final label = _getMonthLabel(colDate.month);
+
+      final colCenterX = x0 + col * stride + cellSize / 2;
       final monthX = colCenterX * scale + dx;
 
       if (monthX >= -30 && monthX <= size.width + 30) {
         final tp = TextPainter(
-          text: TextSpan(text: m.label, style: monthTextStyle),
+          text: TextSpan(text: label, style: monthTextStyle),
           textDirection: TextDirection.ltr,
         )..layout();
 
@@ -116,15 +129,14 @@ class WeekLifeStickyHeadersPainter extends CustomPainter {
     final weekX = (gridRight + 6.0)
         .clamp(gridLeft + 6.0, size.width - rightHeaderWidth + 4.0);
 
-    for (var r = 0; r < rowCount; r += 5) {
-      final rowCenterY = y0 + r * stride + cellSize / 2;
+    for (var row = 0; row < rowCount; row += 5) {
+      final rowCenterY = y0 + row * stride + cellSize / 2;
       final labelY = rowCenterY * scale + dy;
 
       if (labelY < -20 || labelY > size.height + 20) continue;
 
       // Left Year Label
-      final age = r;
-      final yearText = age == 0 ? '0 лет' : '$age л.';
+      final yearText = '$row л.';
       final yearTp = TextPainter(
         text: TextSpan(text: yearText, style: yearTextStyle),
         textDirection: TextDirection.ltr,
@@ -140,12 +152,14 @@ class WeekLifeStickyHeadersPainter extends CustomPainter {
         const Radius.circular(4),
       );
 
-      canvas.drawRRect(yearRect, bgPaint);
-      canvas.drawRRect(yearRect, borderPaint);
-      yearTp.paint(canvas, Offset(yearX, labelY - yearTp.height / 2));
+      if (row != 0) {
+        canvas.drawRRect(yearRect, bgPaint);
+        canvas.drawRRect(yearRect, borderPaint);
+        yearTp.paint(canvas, Offset(yearX, labelY - yearTp.height / 2));
+      }
 
       // Right Week Count Label
-      final weekCount = (r + 1) * 52;
+      final weekCount = (row + 1) * 52;
       final weekText = '$weekCount';
       final weekTp = TextPainter(
         text: TextSpan(text: weekText, style: weekTextStyle),
@@ -171,6 +185,7 @@ class WeekLifeStickyHeadersPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant WeekLifeStickyHeadersPainter oldDelegate) {
     return matrix != oldDelegate.matrix ||
+        birthDate != oldDelegate.birthDate ||
         totalWeeks != oldDelegate.totalWeeks;
   }
 }

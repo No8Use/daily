@@ -1,5 +1,4 @@
 import 'package:daily/cubits/life_calendar/life_calendar_cubit.dart';
-import 'package:daily/cubits/life_calendar/life_calendar_state.dart';
 import 'package:daily/utils/app_theme.dart';
 import 'package:daily/utils/date_utils.dart';
 import 'package:flutter/material.dart';
@@ -143,32 +142,20 @@ class _LifeCalendarSetupDialogState
     });
 
     try {
-      await context.read<LifeCalendarCubit>().configure(
-            birthDate: birthDate,
-            targetAge: targetAge,
-          );
+      final cubit = context.read<LifeCalendarCubit>();
 
-      if (!mounted) return;
-
-      final state = context.read<LifeCalendarCubit>().state;
-
-      if (state is LifeCalendarLoaded) {
+      if (mounted) {
         Navigator.of(context).pop();
-        return;
       }
 
-      setState(() {
-        _isSaving = false;
-        _errorMessage = ''
-            'Не удалось сохранить настройки.';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        cubit.configure(
+          birthDate: birthDate,
+          targetAge: targetAge,
+        );
       });
     } catch (_) {
-      if (!mounted) return;
-
-      setState(() {
-        _isSaving = false;
-        _errorMessage = 'Не удалось сохранить настройки.';
-      });
+      // Ignored if dialog was popped
     }
   }
 
