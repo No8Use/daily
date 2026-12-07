@@ -7,11 +7,15 @@ import 'package:daily/cubits/pomodoro/pomodoro_cubit.dart';
 import 'package:daily/cubits/reviews/reviews_cubit.dart';
 import 'package:daily/cubits/tasks/tasks_cubit.dart';
 import 'package:daily/data/data_utils/life_calendar_calculator.dart';
+import 'package:daily/dialogs/import_mode_dialog.dart';
 import 'package:daily/dialogs/pomodoro_settings_dialog.dart';
+import 'package:daily/screens/home_screen/nav_bar_item.dart';
 import 'package:daily/screens/pomodoro_screen/pomodoro_screen.dart';
 import 'package:daily/screens/summary_screen/summary_screen.dart';
 import 'package:daily/screens/week_life_calendar/week_life_calendar_screen.dart';
 import 'package:daily/utils/app_theme.dart';
+import 'package:daily/utils/backup_service.dart';
+import 'package:daily/utils/backup_service.dart' as utils;
 import 'package:daily/utils/date_utils.dart';
 import 'package:daily/utils/service_locator.dart';
 import 'package:flutter/material.dart';
@@ -68,6 +72,60 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  void _reloadAllCubits() {
+    _heatmapCubit.loadHeatmapData();
+    _tasksCubit.loadTasksForDate(AppDateUtils.today);
+    _habitsCubit.loadHabits();
+    _notesCubit.loadNotes();
+    _reviewsCubit.loadReviewForDate(AppDateUtils.today);
+    _lifeCalendarCubit.load();
+    _pomodoroCubit.load();
+  }
+
+  Future<void> _handleExport() async {
+    try {
+      await getIt<BackupService>().exportData();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Ошибка экспорта: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleImport() async {
+    try {
+      final backupData = await getIt<BackupService>().pickBackupFile();
+      if (backupData == null) return;
+
+      if (!mounted) return;
+
+      final mode = await ImportModeDialog.show(context);
+
+      if (mode != null && mounted) {
+        await getIt<BackupService>().importData(
+          backupData,
+          mode == DataImportMode.merge
+              ? utils.ImportMode.merge
+              : utils.ImportMode.replace,
+        );
+        if (mounted) {
+          _reloadAllCubits();
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Данные успешно импортированы!')),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Ошибка импорта: $e')),
+        );
+      }
+    }
+  }
+
   String get _title {
     switch (_selectedPage) {
       case 0:
@@ -113,7 +171,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 onPressed: _showTargetAgeDialog,
               ),
-            // TODO HERE ADD FOR SUMMARY PAGE icon button with download upload data, and delete app bar from summary screen
+            if (_selectedPage == 1) ...[
+              IconButton(
+                tooltip: 'Экспорт данных',
+                icon: const Icon(
+                  Icons.upload_rounded,
+                  color: AppColors.primary,
+                ),
+                onPressed: _handleExport,
+              ),
+              IconButton(
+                tooltip: 'Импорт данных',
+                icon: const Icon(
+                  Icons.download_rounded,
+                  color: AppColors.primary,
+                ),
+                onPressed: _handleImport,
+              ),
+            ],
             if (_selectedPage == 2)
               IconButton(
                 tooltip: 'Настройки Помодоро',
@@ -122,7 +197,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: AppColors.primary,
                 ),
                 onPressed: () =>
-                    PomodoroSettingsDialog.show(context, _pomodoroCubit),
+                    PomodoroSettingsBottomSheet.show(context, _pomodoroCubit),
               ),
           ],
         ),
@@ -153,21 +228,21 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _NavBarItem(
+                  NavBarItem(
                     icon: Icons.calendar_view_week_outlined,
                     selectedIcon: Icons.calendar_view_week_rounded,
                     label: 'Календарь',
                     isSelected: _selectedPage == 0,
                     onTap: () => setState(() => _selectedPage = 0),
                   ),
-                  _NavBarItem(
+                  NavBarItem(
                     icon: Icons.dashboard_outlined,
                     selectedIcon: Icons.dashboard_rounded,
                     label: 'Задачи|Привычки',
                     isSelected: _selectedPage == 1,
                     onTap: () => setState(() => _selectedPage = 1),
                   ),
-                  _NavBarItem(
+                  NavBarItem(
                     icon: Icons.timer_outlined,
                     selectedIcon: Icons.timer_rounded,
                     label: 'Помодоро',
@@ -208,54 +283,6 @@ class _HomeScreenState extends State<HomeScreen> {
         cubit.updateTargetAge(newTargetAge);
       });
     }
-  }
-}
-
-class _NavBarItem extends StatelessWidget {
-  const _NavBarItem({
-    required this.icon,
-    required this.selectedIcon,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final IconData selectedIcon;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isSelected ? AppColors.primary : AppColors.textSecondary;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isSelected ? selectedIcon : icon,
-              color: color,
-              size: 22,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 

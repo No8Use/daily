@@ -1,6 +1,10 @@
+import 'dart:io';
+
 import 'package:daily/data/database/app_database.dart';
 import 'package:daily/utils/date_utils.dart';
 import 'package:drift/drift.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 class PomodoroRepository {
   PomodoroRepository(this.db);
@@ -43,6 +47,31 @@ class PomodoroRepository {
             sessionsBeforeLongBreak: Value(sessionsBeforeLongBreak),
           ),
         );
+  }
+
+  Future<String?> getBackgroundImagePath() async {
+    final appDir = await getApplicationDocumentsDirectory();
+    final file = File(p.join(appDir.path, 'pomodoro_bg_img'));
+    if (await file.exists()) {
+      return file.path;
+    }
+    return null;
+  }
+
+  Future<String> saveBackgroundImage(String sourcePath) async {
+    final appDir = await getApplicationDocumentsDirectory();
+    final targetFile = File(p.join(appDir.path, 'pomodoro_bg_img'));
+    final sourceFile = File(sourcePath);
+    await sourceFile.copy(targetFile.path);
+    return targetFile.path;
+  }
+
+  Future<void> clearBackgroundImage() async {
+    final appDir = await getApplicationDocumentsDirectory();
+    final targetFile = File(p.join(appDir.path, 'pomodoro_bg_img'));
+    if (await targetFile.exists()) {
+      await targetFile.delete();
+    }
   }
 
   Future<int> logCompletedSession({

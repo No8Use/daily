@@ -6,15 +6,11 @@ import 'package:daily/cubits/reviews/reviews_cubit.dart';
 import 'package:daily/cubits/reviews/reviews_state.dart';
 import 'package:daily/cubits/tasks/tasks_cubit.dart';
 import 'package:daily/dialogs/add_edit_task_dialog.dart';
-import 'package:daily/dialogs/import_mode_dialog.dart';
 import 'package:daily/screens/day_screen/day_screen.dart';
 import 'package:daily/screens/habits_screen/habits_screen.dart';
 import 'package:daily/utils/app_hints.dart';
 import 'package:daily/utils/app_theme.dart';
-import 'package:daily/utils/backup_service.dart';
-import 'package:daily/utils/backup_service.dart' as utils;
 import 'package:daily/utils/date_utils.dart';
-import 'package:daily/utils/service_locator.dart';
 import 'package:daily/widgets/custom_contribution_heatmap.dart';
 import 'package:daily/widgets/lists/habits_list.dart';
 import 'package:daily/widgets/lists/tasks_list.dart';
@@ -63,88 +59,9 @@ class _SummaryScreenState extends State<SummaryScreen> {
     });
   }
 
-  Future<void> _handleExport(BuildContext context) async {
-    try {
-      await getIt<BackupService>().exportData();
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка экспорта: $e')),
-        );
-      }
-    }
-  }
-
-  Future<void> _handleImport(BuildContext context) async {
-    try {
-      final backupData = await getIt<BackupService>().pickBackupFile();
-      if (backupData == null) return;
-
-      if (!context.mounted) return;
-
-      final mode = await ImportModeDialog.show(context);
-
-      if (mode != null && context.mounted) {
-        await getIt<BackupService>().importData(
-          backupData,
-          mode == ImportMode.merge ? utils.ImportMode.merge : utils.ImportMode.replace,
-        );
-        if (context.mounted) {
-          _reloadAllCubits(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Данные успешно импортированы!')),
-          );
-        }
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Ошибка импорта: $e')),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Daily', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24)),
-        actions: [
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert),
-            onSelected: (value) {
-              if (value == 'export') {
-                _handleExport(context);
-              } else if (value == 'import') {
-                _handleImport(context);
-              }
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'export',
-                child: Row(
-                  children: [
-                    Icon(Icons.upload, size: 20, color: AppColors.primary),
-                    SizedBox(width: 8),
-                    Text('Экспорт данных'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'import',
-                child: Row(
-                  children: [
-                    Icon(Icons.download, size: 20, color: AppColors.primary),
-                    SizedBox(width: 8),
-                    Text('Импорт данных'),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
       body: RefreshIndicator(
         onRefresh: () async => _reloadAllCubits(context),
         child: ListView(

@@ -1,10 +1,10 @@
+import 'dart:io';
+
 import 'package:daily/cubits/pomodoro/pomodoro_cubit.dart';
 import 'package:daily/cubits/pomodoro/pomodoro_state.dart';
-import 'package:daily/data/database/app_database.dart';
 import 'package:daily/utils/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 
 class PomodoroScreen extends StatelessWidget {
   const PomodoroScreen({super.key});
@@ -14,198 +14,192 @@ class PomodoroScreen extends StatelessWidget {
     return BlocBuilder<PomodoroCubit, PomodoroState>(
       builder: (context, state) {
         final cubit = context.read<PomodoroCubit>();
-
         final modeColor = _getModeColor(state.mode);
-        final modeTitle = _getModeTitle(state.mode);
+
+        final hasBgImage = state.hasBackgroundImage &&
+            File(state.backgroundImagePath!).existsSync();
+
+        final isRunning = state.status == PomodoroStatus.running;
 
         return Scaffold(
-          backgroundColor: AppColors.background,
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
-            child: Column(
-              children: [
-                // Top Mode Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: modeColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: modeColor.withValues(alpha: 0.4),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _getModeIcon(state.mode),
-                        size: 18,
-                        color: modeColor,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        modeTitle,
-                        style: TextStyle(
-                          color: modeColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
+          backgroundColor: Colors.black,
+          body: Stack(
+            children: [
+              // 1. Background image (if set)
+              if (hasBgImage)
+                Positioned.fill(
+                  child: Image.file(
+                    File(state.backgroundImagePath!),
+                    fit: BoxFit.cover,
                   ),
                 ),
-                const SizedBox(height: 32),
 
-                // Circular Progress & Timer Display
-                Center(
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(
-                        width: 230,
-                        height: 230,
-                        child: CircularProgressIndicator(
-                          value: state.progress,
-                          strokeWidth: 10,
-                          backgroundColor: modeColor.withValues(alpha: 0.15),
-                          color: modeColor,
-                          strokeCap: StrokeCap.round,
-                        ),
+              // 2. Translucent dark overlay (Lighter black mask)
+              Positioned.fill(
+                child: Container(
+                  color: hasBgImage
+                      ? Colors.black.withValues(alpha: 0.40)
+                      : const Color(0xFF09090C),
+                ),
+              ),
+
+              // 3. Screen content - Centered vertically & horizontally
+              SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 32,
                       ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            state.remainingFormatted,
-                            style: const TextStyle(
-                              fontSize: 48,
-                              fontWeight: FontWeight.bold,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            state.mode == PomodoroMode.work
-                                ? 'Сессия ${(state.completedCycles % state.sessionsBeforeLongBreak) + 1} из ${state.sessionsBeforeLongBreak}'
-                                : 'Перерыв',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 36),
-
-                // Timer Action Controls
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton.filledTonal(
-                      tooltip: 'Сбросить',
-                      onPressed: cubit.reset,
-                      iconSize: 24,
-                      icon: const Icon(Icons.refresh_rounded),
-                    ),
-                    const SizedBox(width: 24),
-                    SizedBox(
-                      width: 72,
-                      height: 72,
-                      child: FloatingActionButton(
-                        heroTag: 'pomodoro_play_pause',
-                        elevation: 4,
-                        backgroundColor: modeColor,
-                        foregroundColor: Colors.black,
-                        onPressed: () {
-                          if (state.status == PomodoroStatus.running) {
-                            cubit.pause();
-                          } else {
-                            cubit.start();
-                          }
-                        },
-                        child: Icon(
-                          state.status == PomodoroStatus.running
-                              ? Icons.pause_rounded
-                              : Icons.play_arrow_rounded,
-                          size: 38,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 24),
-                    IconButton.filledTonal(
-                      tooltip: 'Пропустить',
-                      onPressed: cubit.skip,
-                      iconSize: 24,
-                      icon: const Icon(Icons.skip_next_rounded),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 40),
-
-                // Today's Stats & Completed Sessions List
-                Card(
-                  color: AppColors.cardBackground,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppColors.divider),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.task_alt_rounded,
-                              color: AppColors.primary,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Выполнено сегодня: ${state.todayCompletedCount} сессий',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
+                          // Circular Progress & Main Timer
+                          // In Focus mode (isRunning == true), timer circle gets lower opacity (0.45)
+                          AnimatedOpacity(
+                            duration: const Duration(milliseconds: 300),
+                            opacity: isRunning ? 0.8 : 0.9,
+                            child: GestureDetector(
+                              onTap: () {
+                                if (isRunning) {
+                                  cubit.pause();
+                                } else {
+                                  cubit.start();
+                                }
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                width: 250,
+                                height: 250,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xFF14141B)
+                                      .withValues(alpha: 0.45),
+                                  border: Border.all(
+                                    color: isRunning
+                                        ? modeColor.withValues(alpha: 0.6)
+                                        : modeColor.withValues(alpha: 0.25),
+                                    width: 2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.6),
+                                      blurRadius: 24,
+                                      offset: const Offset(0, 10),
+                                    ),
+                                    BoxShadow(
+                                      color: modeColor.withValues(
+                                        alpha: isRunning ? 0.25 : 0.1,
+                                      ),
+                                      blurRadius: isRunning ? 28 : 16,
+                                      spreadRadius: isRunning ? 2 : -2,
+                                    ),
+                                  ],
+                                ),
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    SizedBox(
+                                      width: 226,
+                                      height: 226,
+                                      child: CircularProgressIndicator(
+                                        value: state.progress,
+                                        strokeWidth: 9,
+                                        backgroundColor:
+                                            modeColor.withValues(alpha: 0.12),
+                                        color: modeColor,
+                                        strokeCap: StrokeCap.round,
+                                      ),
+                                    ),
+                                    Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          isRunning
+                                              ? Icons.pause_rounded
+                                              : Icons.play_arrow_rounded,
+                                          size: 32,
+                                          color:
+                                              modeColor.withValues(alpha: 0.85),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          state.remainingFormatted,
+                                          style: const TextStyle(
+                                            fontSize: 48,
+                                            fontWeight: FontWeight.bold,
+                                            color: Colors.white,
+                                            fontFeatures: [
+                                              FontFeature.tabularFigures()
+                                            ],
+                                            shadows: [
+                                              Shadow(
+                                                color: Colors.black87,
+                                                blurRadius: 10,
+                                                offset: Offset(0, 4),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          state.mode == PomodoroMode.work
+                                              ? 'Сессия ${(state.completedCycles % state.sessionsBeforeLongBreak) + 1} из ${state.sessionsBeforeLongBreak}'
+                                              : 'Перерыв',
+                                          style: TextStyle(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.7),
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                        if (state.todayLogs.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          const Divider(height: 1),
-                          const SizedBox(height: 8),
-                          ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: state.todayLogs.length,
-                            separatorBuilder: (context, index) =>
-                                const Divider(height: 12),
-                            itemBuilder: (context, index) {
-                              final log = state.todayLogs[index];
-                              return _PomodoroLogTile(
-                                log: log,
-                                onEditDescription: () =>
-                                    _showLogDescriptionDialog(context, cubit, log),
-                              );
-                            },
+                          ),
+                          const SizedBox(height: 40),
+
+                          // Focus Mode: Hide Reset & Skip buttons when running (0.0 opacity)
+                          // Fade back in when paused/idle (1.0 opacity)
+                          AnimatedOpacity(
+                            duration: const Duration(milliseconds: 300),
+                            opacity: isRunning ? 0.0 : 1.0,
+                            child: IgnorePointer(
+                              ignoring: isRunning,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _Tactile3DButton(
+                                    icon: Icons.refresh_rounded,
+                                    label: 'Сбросить',
+                                    onPressed: cubit.reset,
+                                    size: 58,
+                                    iconSize: 24,
+                                  ),
+                                  const SizedBox(width: 44),
+                                  _Tactile3DButton(
+                                    icon: Icons.skip_next_rounded,
+                                    label: 'Пропустить',
+                                    onPressed: cubit.skip,
+                                    size: 58,
+                                    iconSize: 24,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ],
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         );
       },
@@ -222,131 +216,72 @@ class PomodoroScreen extends StatelessWidget {
         return AppColors.secondary;
     }
   }
-
-  String _getModeTitle(PomodoroMode mode) {
-    switch (mode) {
-      case PomodoroMode.work:
-        return 'Рабочая сессия';
-      case PomodoroMode.shortBreak:
-        return 'Короткий перерыв';
-      case PomodoroMode.longBreak:
-        return 'Длинный перерыв';
-    }
-  }
-
-  IconData _getModeIcon(PomodoroMode mode) {
-    switch (mode) {
-      case PomodoroMode.work:
-        return Icons.work_outline;
-      case PomodoroMode.shortBreak:
-        return Icons.coffee_outlined;
-      case PomodoroMode.longBreak:
-        return Icons.free_breakfast_outlined;
-    }
-  }
-
-  Future<void> _showLogDescriptionDialog(
-    BuildContext context,
-    PomodoroCubit cubit,
-    PomodoroLog log,
-  ) async {
-    final controller = TextEditingController(text: log.description);
-
-    final result = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColors.cardBackground,
-          title: const Text('Что было сделано'),
-          content: TextField(
-            controller: controller,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              hintText: 'Опишите задачи, выполненные за эту сессию...',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Отмена'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, controller.text),
-              child: const Text('Сохранить'),
-            ),
-          ],
-        );
-      },
-    );
-
-    controller.dispose();
-
-    if (result != null) {
-      await cubit.updateLogDescription(log.id, result);
-    }
-  }
 }
 
-class _PomodoroLogTile extends StatelessWidget {
-  const _PomodoroLogTile({
-    required this.log,
-    required this.onEditDescription,
+class _Tactile3DButton extends StatelessWidget {
+  const _Tactile3DButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.size = 58.0,
+    this.iconSize = 24.0,
   });
 
-  final PomodoroLog log;
-  final VoidCallback onEditDescription;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final double size;
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
-    final timeStr = DateFormat('HH:mm').format(log.completedAt);
-    final hasDesc = log.description.trim().isNotEmpty;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          timeStr,
-          style: const TextStyle(
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Сессия ${log.durationMinutes} мин',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
+        Tooltip(
+          message: label,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onPressed,
+              customBorder: const CircleBorder(),
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF1E1E28).withValues(alpha: 0.65),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.4),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-              ),
-              if (hasDesc) ...[
-                const SizedBox(height: 2),
-                Text(
-                  log.description,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12,
+                child: Center(
+                  child: Icon(
+                    icon,
+                    size: iconSize,
+                    color: Colors.white.withValues(alpha: 0.85),
                   ),
                 ),
-              ],
-            ],
+              ),
+            ),
           ),
         ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          iconSize: 18,
-          tooltip: hasDesc ? 'Изменить описание' : 'Добавить описание',
-          icon: Icon(
-            hasDesc ? Icons.edit_note : Icons.add_comment_outlined,
-            color: AppColors.primary,
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.55),
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
           ),
-          onPressed: onEditDescription,
         ),
       ],
     );

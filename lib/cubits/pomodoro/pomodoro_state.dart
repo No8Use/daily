@@ -17,6 +17,7 @@ class PomodoroState extends Equatable {
     required this.longBreakMinutes,
     required this.sessionsBeforeLongBreak,
     required this.todayLogs,
+    this.backgroundImagePath,
     this.errorMessage,
   });
 
@@ -32,6 +33,7 @@ class PomodoroState extends Equatable {
       longBreakMinutes: 15,
       sessionsBeforeLongBreak: 4,
       todayLogs: [],
+      backgroundImagePath: null,
     );
   }
 
@@ -45,9 +47,13 @@ class PomodoroState extends Equatable {
   final int longBreakMinutes;
   final int sessionsBeforeLongBreak;
   final List<PomodoroLog> todayLogs;
+  final String? backgroundImagePath;
   final String? errorMessage;
 
   int get todayCompletedCount => todayLogs.length;
+
+  bool get hasBackgroundImage =>
+      backgroundImagePath != null && backgroundImagePath!.isNotEmpty;
 
   double get progress {
     if (totalSeconds == 0) return 0;
@@ -71,6 +77,7 @@ class PomodoroState extends Equatable {
     int? longBreakMinutes,
     int? sessionsBeforeLongBreak,
     List<PomodoroLog>? todayLogs,
+    Object? backgroundImagePath = _unspecified,
     String? errorMessage,
   }) {
     return PomodoroState(
@@ -85,6 +92,9 @@ class PomodoroState extends Equatable {
       sessionsBeforeLongBreak:
           sessionsBeforeLongBreak ?? this.sessionsBeforeLongBreak,
       todayLogs: todayLogs ?? this.todayLogs,
+      backgroundImagePath: backgroundImagePath == _unspecified
+          ? this.backgroundImagePath
+          : (backgroundImagePath as String?),
       errorMessage: errorMessage,
     );
   }
@@ -101,6 +111,9 @@ class PomodoroState extends Equatable {
         longBreakMinutes,
         sessionsBeforeLongBreak,
         todayLogs,
+        backgroundImagePath,
         errorMessage,
       ];
 }
+
+const Object _unspecified = Object();

@@ -20,6 +20,7 @@ class PomodoroCubit extends Cubit<PomodoroState> {
     try {
       final settings = await repository.getSettings();
       final todayLogs = await repository.getTodayLogs();
+      final bgPath = await repository.getBackgroundImagePath();
 
       final workSec = settings.workDurationMinutes * 60;
 
@@ -32,6 +33,7 @@ class PomodoroCubit extends Cubit<PomodoroState> {
           remainingSeconds: workSec,
           totalSeconds: workSec,
           todayLogs: todayLogs,
+          backgroundImagePath: bgPath,
         ),
       );
     } catch (e) {
@@ -170,6 +172,24 @@ class PomodoroCubit extends Cubit<PomodoroState> {
           totalSeconds: workSec,
         ),
       );
+    } catch (e) {
+      emit(state.copyWith(errorMessage: e.toString()));
+    }
+  }
+
+  Future<void> setBackgroundImage(String path) async {
+    try {
+      final savedPath = await repository.saveBackgroundImage(path);
+      emit(state.copyWith(backgroundImagePath: savedPath));
+    } catch (e) {
+      emit(state.copyWith(errorMessage: e.toString()));
+    }
+  }
+
+  Future<void> clearBackgroundImage() async {
+    try {
+      await repository.clearBackgroundImage();
+      emit(state.copyWith(backgroundImagePath: null));
     } catch (e) {
       emit(state.copyWith(errorMessage: e.toString()));
     }

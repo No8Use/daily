@@ -1,9 +1,15 @@
-import 'package:daily/cubits/pomodoro/pomodoro_cubit.dart';
-import 'package:daily/utils/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'dart:async';
+import 'dart:io';
 
-class PomodoroSettingsDialog extends StatefulWidget {
-  const PomodoroSettingsDialog({
+import 'package:daily/cubits/pomodoro/pomodoro_cubit.dart';
+import 'package:daily/cubits/pomodoro/pomodoro_state.dart';
+import 'package:daily/utils/app_theme.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+class PomodoroSettingsBottomSheet extends StatefulWidget {
+  const PomodoroSettingsBottomSheet({
     super.key,
     required this.cubit,
   });
@@ -11,170 +17,329 @@ class PomodoroSettingsDialog extends StatefulWidget {
   final PomodoroCubit cubit;
 
   static Future<void> show(BuildContext context, PomodoroCubit cubit) {
-    return showDialog<void>(
+    return showModalBottomSheet<void>(
       context: context,
-      builder: (_) => PomodoroSettingsDialog(cubit: cubit),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => PomodoroSettingsBottomSheet(cubit: cubit),
     );
   }
 
   @override
-  State<PomodoroSettingsDialog> createState() =>
-      _PomodoroSettingsDialogState();
+  State<PomodoroSettingsBottomSheet> createState() =>
+      _PomodoroSettingsBottomSheetState();
 }
 
-class _PomodoroSettingsDialogState extends State<PomodoroSettingsDialog> {
-  late final TextEditingController _workController;
-  late final TextEditingController _shortBreakController;
-  late final TextEditingController _longBreakController;
-  late final TextEditingController _sessionsController;
+class _PomodoroSettingsBottomSheetState
+    extends State<PomodoroSettingsBottomSheet> {
+  // Local duplicate variables for smooth feedback without immediate Drift writes
+  late int _workDurationMinutes;
+  late int _shortBreakMinutes;
+  late int _longBreakMinutes;
+  late int _sessionsBeforeLongBreak;
 
-  String? _errorMessage;
+  Timer? _debounceTimer;
 
   @override
   void initState() {
     super.initState();
     final state = widget.cubit.state;
-    _workController = TextEditingController(
-      text: state.workDurationMinutes.toString(),
-    );
-    _shortBreakController = TextEditingController(
-      text: state.shortBreakMinutes.toString(),
-    );
-    _longBreakController = TextEditingController(
-      text: state.longBreakMinutes.toString(),
-    );
-    _sessionsController = TextEditingController(
-      text: state.sessionsBeforeLongBreak.toString(),
-    );
+    _workDurationMinutes = _roundTo5(state.workDurationMinutes.toDouble(), min: 5, max: 120);
+    _shortBreakMinutes = _roundTo5(state.shortBreakMinutes.toDouble(), min: 5, max: 60);
+    _longBreakMinutes = _roundTo5(state.longBreakMinutes.toDouble(), min: 5, max: 120);
+    _sessionsBeforeLongBreak = state.sessionsBeforeLongBreak.clamp(2, 6);
   }
 
   @override
   void dispose() {
-    _workController.dispose();
-    _shortBreakController.dispose();
-    _longBreakController.dispose();
-    _sessionsController.dispose();
+    if (_debounceTimer?.isActive ?? false) {
+      _debounceTimer?.cancel();
+      _performSave();
+    }
     super.dispose();
   }
 
-  void _save() {
-    final work = int.tryParse(_workController.text.trim());
-    final shortB = int.tryParse(_shortBreakController.text.trim());
-    final longB = int.tryParse(_longBreakController.text.trim());
-    final sessions = int.tryParse(_sessionsController.text.trim());
+  int _roundTo5(double value, {int min = 5, int max = 120}) {
+    final rounded = ((value / 5).round() * 5);
+    return rounded.clamp(min, max);
+  }
 
-    if (work == null || work < 1 || work > 180) {
-      setState(() {
-        _errorMessage = 'Укажите время работы от 1 до 180 минут.';
-      });
-      return;
-    }
+  void _scheduleSave() {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 400), () {
+      _performSave();
+    });
+  }
 
-    if (shortB == null || shortB < 1 || shortB > 60) {
-      setState(() {
-        _errorMessage = 'Укажите время короткого перерыва от 1 до 60 минут.';
-      });
-      return;
-    }
-
-    if (longB == null || longB < 1 || longB > 120) {
-      setState(() {
-        _errorMessage = 'Укажите время длинного перерыва от 1 до 120 минут.';
-      });
-      return;
-    }
-
-    if (sessions == null || sessions < 1 || sessions > 20) {
-      setState(() {
-        _errorMessage = 'Укажите количество сессий от 1 до 20.';
-      });
-      return;
-    }
-
-    Navigator.of(context).pop();
-
+  void _performSave() {
     widget.cubit.updateSettings(
-      workDurationMinutes: work,
-      shortBreakMinutes: shortB,
-      longBreakMinutes: longB,
-      sessionsBeforeLongBreak: sessions,
+      workDurationMinutes: _workDurationMinutes,
+      shortBreakMinutes: _shortBreakMinutes,
+      longBreakMinutes: _longBreakMinutes,
+      sessionsBeforeLongBreak: _sessionsBeforeLongBreak,
     );
+  }
+
+  Future<void> _pickBackgroundImage() async {
+    final result = await FilePicker.pickFiles(type: FileType.image);
+    if (result.isNotEmpty) {
+      final path = result.single.path;
+      if (path != null) {
+        await widget.cubit.setBackgroundImage(path);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.cardBackground,
-      title: const Row(
-        children: [
-          Icon(Icons.tune_rounded, color: AppColors.primary),
-          SizedBox(width: 10),
-          Text('Настройки Помодоро'),
-        ],
+    final sliderTheme = SliderTheme.of(context).copyWith(
+      trackHeight: 4.0,
+      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7.0),
+      overlayShape: const RoundSliderOverlayShape(overlayRadius: 14.0),
+      activeTrackColor: AppColors.primary,
+      inactiveTrackColor: AppColors.divider.withValues(alpha: 0.5),
+      thumbColor: AppColors.primary,
+    );
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.cardBackground,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: _workController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Время работы (мин)',
-                prefixIcon: Icon(Icons.work_outline),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _shortBreakController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Короткий перерыв (мин)',
-                prefixIcon: Icon(Icons.coffee_outlined),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _longBreakController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Длинный перерыв (мин)',
-                prefixIcon: Icon(Icons.free_breakfast_outlined),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _sessionsController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Сессий до длинного перерыва',
-                prefixIcon: Icon(Icons.repeat_rounded),
-              ),
-            ),
-            if (_errorMessage != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _errorMessage!,
-                style: const TextStyle(
-                  color: AppColors.error,
-                  fontSize: 12,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Top drag handle
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.textSecondary.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
+              const SizedBox(height: 16),
+
+              // Title
+              const Row(
+                children: [
+                  Icon(Icons.tune_rounded, color: AppColors.primary),
+                  SizedBox(width: 10),
+                  Text(
+                    'Настройки Помодоро',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // 1. Work Duration Slider (5 min steps)
+              _buildSettingHeader('Время работы', '$_workDurationMinutes мин'),
+              SliderTheme(
+                data: sliderTheme,
+                child: Slider(
+                  value: _workDurationMinutes.toDouble(),
+                  min: 5,
+                  max: 120,
+                  divisions: 23, // (120 - 5) / 5 = 23 steps
+                  onChanged: (value) {
+                    setState(() {
+                      _workDurationMinutes = _roundTo5(value, min: 5, max: 120);
+                    });
+                    _scheduleSave();
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 2. Short Break Slider (5 min steps)
+              _buildSettingHeader('Короткий перерыв', '$_shortBreakMinutes мин'),
+              SliderTheme(
+                data: sliderTheme,
+                child: Slider(
+                  value: _shortBreakMinutes.toDouble(),
+                  min: 5,
+                  max: 60,
+                  divisions: 11, // (60 - 5) / 5 = 11 steps
+                  onChanged: (value) {
+                    setState(() {
+                      _shortBreakMinutes = _roundTo5(value, min: 5, max: 60);
+                    });
+                    _scheduleSave();
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 3. Long Break Slider (5 min steps)
+              _buildSettingHeader('Длинный перерыв', '$_longBreakMinutes мин'),
+              SliderTheme(
+                data: sliderTheme,
+                child: Slider(
+                  value: _longBreakMinutes.toDouble(),
+                  min: 5,
+                  max: 120,
+                  divisions: 23, // (120 - 5) / 5 = 23 steps
+                  onChanged: (value) {
+                    setState(() {
+                      _longBreakMinutes = _roundTo5(value, min: 5, max: 120);
+                    });
+                    _scheduleSave();
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 4. Sessions Count Slider (2 to 6)
+              _buildSettingHeader(
+                'Сессий до длинного перерыва',
+                '$_sessionsBeforeLongBreak',
+              ),
+              SliderTheme(
+                data: sliderTheme,
+                child: Slider(
+                  value: _sessionsBeforeLongBreak.toDouble(),
+                  min: 2,
+                  max: 6,
+                  divisions: 4,
+                  onChanged: (value) {
+                    setState(() => _sessionsBeforeLongBreak = value.round());
+                    _scheduleSave();
+                  },
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Divider(),
+              const SizedBox(height: 14),
+
+              // 5. Reworked Background Image Settings Card
+              BlocBuilder<PomodoroCubit, PomodoroState>(
+                bloc: widget.cubit,
+                builder: (context, state) {
+                  final hasImg = state.hasBackgroundImage &&
+                      File(state.backgroundImagePath!).existsSync();
+
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceVariant.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: AppColors.divider.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        // Thumbnail / Placeholder
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            width: 56,
+                            height: 56,
+                            color: Colors.black38,
+                            child: hasImg
+                                ? Image.file(
+                                    File(state.backgroundImagePath!),
+                                    fit: BoxFit.cover,
+                                  )
+                                : const Center(
+                                    child: Icon(
+                                      Icons.wallpaper_rounded,
+                                      color: AppColors.textSecondary,
+                                      size: 26,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Фон экрана',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                hasImg
+                                    ? 'Своё изображение'
+                                    : 'Стандартный (черный)',
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Выбрать фото',
+                          onPressed: _pickBackgroundImage,
+                          icon: Icon(
+                            Icons.add_photo_alternate_outlined,
+                            size: 20,
+                            color: Theme.of(context).colorScheme.primary
+                          ),
+                        ),
+                        if (hasImg) ...[
+                          const SizedBox(width: 4),
+                          IconButton(
+                            tooltip: 'Сбросить фон',
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: AppColors.error,
+                            ),
+                            onPressed: () => widget.cubit.clearBackgroundImage(),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
             ],
-          ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Отмена'),
+    );
+  }
+
+  Widget _buildSettingHeader(String title, String valueStr) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
         ),
-        FilledButton(
-          onPressed: _save,
-          child: const Text('Сохранить'),
+        Text(
+          valueStr,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: AppColors.primary,
+          ),
         ),
       ],
     );
   }
 }
+
+typedef PomodoroSettingsDialog = PomodoroSettingsBottomSheet;
