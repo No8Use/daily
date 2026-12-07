@@ -89,6 +89,31 @@ class WeeklyReviews extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
+/// Table: PomodoroSettings (Pomodoro timer configuration)
+class PomodoroSettings extends Table {
+  IntColumn get id => integer().withDefault(const Constant(1))();
+  IntColumn get workDurationMinutes => integer().withDefault(const Constant(25))();
+  IntColumn get shortBreakMinutes => integer().withDefault(const Constant(5))();
+  IntColumn get longBreakMinutes => integer().withDefault(const Constant(15))();
+  IntColumn get sessionsBeforeLongBreak => integer().withDefault(const Constant(4))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (id = 1)',
+  ];
+}
+
+/// Table: PomodoroLogs (Completed pomodoro work session logs)
+class PomodoroLogs extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get completedAt => dateTime()();
+  IntColumn get durationMinutes => integer()();
+  TextColumn get description => text().withDefault(const Constant(''))();
+}
+
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
@@ -106,6 +131,8 @@ LazyDatabase _openConnection() {
     DailyReviews,
     LifeCalendarSettings,
     WeeklyReviews,
+    PomodoroSettings,
+    PomodoroLogs,
   ],
 )
 class AppDatabase extends _$AppDatabase {

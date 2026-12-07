@@ -3,9 +3,12 @@ import 'package:daily/cubits/heatmap/heatmap_cubit.dart';
 import 'package:daily/cubits/life_calendar/life_calendar_cubit.dart';
 import 'package:daily/cubits/life_calendar/life_calendar_state.dart';
 import 'package:daily/cubits/notes/notes_cubit.dart';
+import 'package:daily/cubits/pomodoro/pomodoro_cubit.dart';
 import 'package:daily/cubits/reviews/reviews_cubit.dart';
 import 'package:daily/cubits/tasks/tasks_cubit.dart';
 import 'package:daily/data/data_utils/life_calendar_calculator.dart';
+import 'package:daily/dialogs/pomodoro_settings_dialog.dart';
+import 'package:daily/screens/pomodoro_screen/pomodoro_screen.dart';
 import 'package:daily/screens/summary_screen/summary_screen.dart';
 import 'package:daily/screens/week_life_calendar/week_life_calendar_screen.dart';
 import 'package:daily/utils/app_theme.dart';
@@ -28,6 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late final NotesCubit _notesCubit;
   late final ReviewsCubit _reviewsCubit;
   late final LifeCalendarCubit _lifeCalendarCubit;
+  late final PomodoroCubit _pomodoroCubit;
 
   int _selectedPage = 0;
 
@@ -48,6 +52,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ..loadReviewForDate(AppDateUtils.today);
 
     _lifeCalendarCubit = getIt<LifeCalendarCubit>()..load();
+
+    _pomodoroCubit = getIt<PomodoroCubit>()..load();
   }
 
   @override
@@ -62,6 +68,19 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  String get _title {
+    switch (_selectedPage) {
+      case 0:
+        return 'Life Calendar';
+      case 1:
+        return 'Daily';
+      case 2:
+        return 'Pomodoro';
+      default:
+        return 'Daily';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
@@ -72,27 +91,13 @@ class _HomeScreenState extends State<HomeScreen> {
         BlocProvider.value(value: _notesCubit),
         BlocProvider.value(value: _reviewsCubit),
         BlocProvider.value(value: _lifeCalendarCubit),
+        BlocProvider.value(value: _pomodoroCubit),
       ],
       child: Scaffold(
+        extendBody: true,
         appBar: AppBar(
-          leading: IconButton(
-            tooltip: _selectedPage == 0
-                ? 'Открыть Dashboard'
-                : 'Открыть Life Calendar',
-            icon: Icon(
-              _selectedPage == 0
-                  ? Icons.dashboard_outlined
-                  : Icons.calendar_view_week_rounded,
-              color: AppColors.primary,
-            ),
-            onPressed: () {
-              setState(() {
-                _selectedPage = _selectedPage == 0 ? 1 : 0;
-              });
-            },
-          ),
           title: Text(
-            _selectedPage == 0 ? 'Life Calendar' : 'Daily',
+            _title,
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 23,
@@ -100,28 +105,24 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           actions: [
             if (_selectedPage == 0)
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert),
-                onSelected: (value) async {
-                  if (value == 'target_age') {
-                    await _showTargetAgeDialog();
-                  }
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: 'target_age',
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.tune_rounded,
-                          color: AppColors.primary,
-                        ),
-                        SizedBox(width: 10),
-                        Text('Настройки календаря'),
-                      ],
-                    ),
-                  ),
-                ],
+              IconButton(
+                tooltip: 'Настройки календаря',
+                icon: const Icon(
+                  Icons.tune_rounded,
+                  color: AppColors.primary,
+                ),
+                onPressed: _showTargetAgeDialog,
+              ),
+            // TODO HERE ADD FOR SUMMARY PAGE icon button with download upload data, and delete app bar from summary screen
+            if (_selectedPage == 2)
+              IconButton(
+                tooltip: 'Настройки Помодоро',
+                icon: const Icon(
+                  Icons.tune_rounded,
+                  color: AppColors.primary,
+                ),
+                onPressed: () =>
+                    PomodoroSettingsDialog.show(context, _pomodoroCubit),
               ),
           ],
         ),
@@ -130,7 +131,53 @@ class _HomeScreenState extends State<HomeScreen> {
           children: const [
             WeekLifeCalendarScreen(),
             SummaryScreen(),
+            PomodoroScreen(),
           ],
+        ),
+        bottomNavigationBar: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          child: Material(
+            elevation: 8,
+            shadowColor: Colors.black.withValues(alpha: 0.5),
+            color: AppColors.cardBackground.withValues(alpha: 0.94),
+            borderRadius: BorderRadius.circular(24),
+            child: Container(
+              height: 64,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: AppColors.divider.withValues(alpha: 0.6),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _NavBarItem(
+                    icon: Icons.calendar_view_week_outlined,
+                    selectedIcon: Icons.calendar_view_week_rounded,
+                    label: 'Календарь',
+                    isSelected: _selectedPage == 0,
+                    onTap: () => setState(() => _selectedPage = 0),
+                  ),
+                  _NavBarItem(
+                    icon: Icons.dashboard_outlined,
+                    selectedIcon: Icons.dashboard_rounded,
+                    label: 'Задачи|Привычки',
+                    isSelected: _selectedPage == 1,
+                    onTap: () => setState(() => _selectedPage = 1),
+                  ),
+                  _NavBarItem(
+                    icon: Icons.timer_outlined,
+                    selectedIcon: Icons.timer_rounded,
+                    label: 'Помодоро',
+                    isSelected: _selectedPage == 2,
+                    onTap: () => setState(() => _selectedPage = 2),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -146,7 +193,6 @@ class _HomeScreenState extends State<HomeScreen> {
       date: AppDateUtils.today,
     );
 
-    // Больше не создаём controller здесь
     final newTargetAge = await showDialog<int>(
       context: context,
       builder: (dialogContext) {
@@ -162,6 +208,54 @@ class _HomeScreenState extends State<HomeScreen> {
         cubit.updateTargetAge(newTargetAge);
       });
     }
+  }
+}
+
+class _NavBarItem extends StatelessWidget {
+  const _NavBarItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isSelected ? AppColors.primary : AppColors.textSecondary;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isSelected ? selectedIcon : icon,
+              color: color,
+              size: 22,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -189,7 +283,7 @@ class _TargetAgeDialogState extends State<_TargetAgeDialog> {
 
   @override
   void dispose() {
-    _controller.dispose(); // Уничтожаем только при удалении диалогового окна из дерева
+    _controller.dispose();
     super.dispose();
   }
 

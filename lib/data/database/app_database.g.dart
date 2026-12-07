@@ -2401,6 +2401,704 @@ class WeeklyReviewsCompanion extends UpdateCompanion<WeeklyReview> {
   }
 }
 
+class $PomodoroSettingsTable extends PomodoroSettings
+    with TableInfo<$PomodoroSettingsTable, PomodoroSetting> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PomodoroSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _workDurationMinutesMeta =
+      const VerificationMeta('workDurationMinutes');
+  @override
+  late final GeneratedColumn<int> workDurationMinutes = GeneratedColumn<int>(
+    'work_duration_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(25),
+  );
+  static const VerificationMeta _shortBreakMinutesMeta = const VerificationMeta(
+    'shortBreakMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> shortBreakMinutes = GeneratedColumn<int>(
+    'short_break_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(5),
+  );
+  static const VerificationMeta _longBreakMinutesMeta = const VerificationMeta(
+    'longBreakMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> longBreakMinutes = GeneratedColumn<int>(
+    'long_break_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(15),
+  );
+  static const VerificationMeta _sessionsBeforeLongBreakMeta =
+      const VerificationMeta('sessionsBeforeLongBreak');
+  @override
+  late final GeneratedColumn<int> sessionsBeforeLongBreak =
+      GeneratedColumn<int>(
+        'sessions_before_long_break',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(4),
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    workDurationMinutes,
+    shortBreakMinutes,
+    longBreakMinutes,
+    sessionsBeforeLongBreak,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pomodoro_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PomodoroSetting> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('work_duration_minutes')) {
+      context.handle(
+        _workDurationMinutesMeta,
+        workDurationMinutes.isAcceptableOrUnknown(
+          data['work_duration_minutes']!,
+          _workDurationMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('short_break_minutes')) {
+      context.handle(
+        _shortBreakMinutesMeta,
+        shortBreakMinutes.isAcceptableOrUnknown(
+          data['short_break_minutes']!,
+          _shortBreakMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('long_break_minutes')) {
+      context.handle(
+        _longBreakMinutesMeta,
+        longBreakMinutes.isAcceptableOrUnknown(
+          data['long_break_minutes']!,
+          _longBreakMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sessions_before_long_break')) {
+      context.handle(
+        _sessionsBeforeLongBreakMeta,
+        sessionsBeforeLongBreak.isAcceptableOrUnknown(
+          data['sessions_before_long_break']!,
+          _sessionsBeforeLongBreakMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PomodoroSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PomodoroSetting(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      workDurationMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}work_duration_minutes'],
+      )!,
+      shortBreakMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}short_break_minutes'],
+      )!,
+      longBreakMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}long_break_minutes'],
+      )!,
+      sessionsBeforeLongBreak: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sessions_before_long_break'],
+      )!,
+    );
+  }
+
+  @override
+  $PomodoroSettingsTable createAlias(String alias) {
+    return $PomodoroSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
+  final int id;
+  final int workDurationMinutes;
+  final int shortBreakMinutes;
+  final int longBreakMinutes;
+  final int sessionsBeforeLongBreak;
+  const PomodoroSetting({
+    required this.id,
+    required this.workDurationMinutes,
+    required this.shortBreakMinutes,
+    required this.longBreakMinutes,
+    required this.sessionsBeforeLongBreak,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['work_duration_minutes'] = Variable<int>(workDurationMinutes);
+    map['short_break_minutes'] = Variable<int>(shortBreakMinutes);
+    map['long_break_minutes'] = Variable<int>(longBreakMinutes);
+    map['sessions_before_long_break'] = Variable<int>(sessionsBeforeLongBreak);
+    return map;
+  }
+
+  PomodoroSettingsCompanion toCompanion(bool nullToAbsent) {
+    return PomodoroSettingsCompanion(
+      id: Value(id),
+      workDurationMinutes: Value(workDurationMinutes),
+      shortBreakMinutes: Value(shortBreakMinutes),
+      longBreakMinutes: Value(longBreakMinutes),
+      sessionsBeforeLongBreak: Value(sessionsBeforeLongBreak),
+    );
+  }
+
+  factory PomodoroSetting.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PomodoroSetting(
+      id: serializer.fromJson<int>(json['id']),
+      workDurationMinutes: serializer.fromJson<int>(
+        json['workDurationMinutes'],
+      ),
+      shortBreakMinutes: serializer.fromJson<int>(json['shortBreakMinutes']),
+      longBreakMinutes: serializer.fromJson<int>(json['longBreakMinutes']),
+      sessionsBeforeLongBreak: serializer.fromJson<int>(
+        json['sessionsBeforeLongBreak'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'workDurationMinutes': serializer.toJson<int>(workDurationMinutes),
+      'shortBreakMinutes': serializer.toJson<int>(shortBreakMinutes),
+      'longBreakMinutes': serializer.toJson<int>(longBreakMinutes),
+      'sessionsBeforeLongBreak': serializer.toJson<int>(
+        sessionsBeforeLongBreak,
+      ),
+    };
+  }
+
+  PomodoroSetting copyWith({
+    int? id,
+    int? workDurationMinutes,
+    int? shortBreakMinutes,
+    int? longBreakMinutes,
+    int? sessionsBeforeLongBreak,
+  }) => PomodoroSetting(
+    id: id ?? this.id,
+    workDurationMinutes: workDurationMinutes ?? this.workDurationMinutes,
+    shortBreakMinutes: shortBreakMinutes ?? this.shortBreakMinutes,
+    longBreakMinutes: longBreakMinutes ?? this.longBreakMinutes,
+    sessionsBeforeLongBreak:
+        sessionsBeforeLongBreak ?? this.sessionsBeforeLongBreak,
+  );
+  PomodoroSetting copyWithCompanion(PomodoroSettingsCompanion data) {
+    return PomodoroSetting(
+      id: data.id.present ? data.id.value : this.id,
+      workDurationMinutes: data.workDurationMinutes.present
+          ? data.workDurationMinutes.value
+          : this.workDurationMinutes,
+      shortBreakMinutes: data.shortBreakMinutes.present
+          ? data.shortBreakMinutes.value
+          : this.shortBreakMinutes,
+      longBreakMinutes: data.longBreakMinutes.present
+          ? data.longBreakMinutes.value
+          : this.longBreakMinutes,
+      sessionsBeforeLongBreak: data.sessionsBeforeLongBreak.present
+          ? data.sessionsBeforeLongBreak.value
+          : this.sessionsBeforeLongBreak,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PomodoroSetting(')
+          ..write('id: $id, ')
+          ..write('workDurationMinutes: $workDurationMinutes, ')
+          ..write('shortBreakMinutes: $shortBreakMinutes, ')
+          ..write('longBreakMinutes: $longBreakMinutes, ')
+          ..write('sessionsBeforeLongBreak: $sessionsBeforeLongBreak')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    workDurationMinutes,
+    shortBreakMinutes,
+    longBreakMinutes,
+    sessionsBeforeLongBreak,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PomodoroSetting &&
+          other.id == this.id &&
+          other.workDurationMinutes == this.workDurationMinutes &&
+          other.shortBreakMinutes == this.shortBreakMinutes &&
+          other.longBreakMinutes == this.longBreakMinutes &&
+          other.sessionsBeforeLongBreak == this.sessionsBeforeLongBreak);
+}
+
+class PomodoroSettingsCompanion extends UpdateCompanion<PomodoroSetting> {
+  final Value<int> id;
+  final Value<int> workDurationMinutes;
+  final Value<int> shortBreakMinutes;
+  final Value<int> longBreakMinutes;
+  final Value<int> sessionsBeforeLongBreak;
+  const PomodoroSettingsCompanion({
+    this.id = const Value.absent(),
+    this.workDurationMinutes = const Value.absent(),
+    this.shortBreakMinutes = const Value.absent(),
+    this.longBreakMinutes = const Value.absent(),
+    this.sessionsBeforeLongBreak = const Value.absent(),
+  });
+  PomodoroSettingsCompanion.insert({
+    this.id = const Value.absent(),
+    this.workDurationMinutes = const Value.absent(),
+    this.shortBreakMinutes = const Value.absent(),
+    this.longBreakMinutes = const Value.absent(),
+    this.sessionsBeforeLongBreak = const Value.absent(),
+  });
+  static Insertable<PomodoroSetting> custom({
+    Expression<int>? id,
+    Expression<int>? workDurationMinutes,
+    Expression<int>? shortBreakMinutes,
+    Expression<int>? longBreakMinutes,
+    Expression<int>? sessionsBeforeLongBreak,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (workDurationMinutes != null)
+        'work_duration_minutes': workDurationMinutes,
+      if (shortBreakMinutes != null) 'short_break_minutes': shortBreakMinutes,
+      if (longBreakMinutes != null) 'long_break_minutes': longBreakMinutes,
+      if (sessionsBeforeLongBreak != null)
+        'sessions_before_long_break': sessionsBeforeLongBreak,
+    });
+  }
+
+  PomodoroSettingsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? workDurationMinutes,
+    Value<int>? shortBreakMinutes,
+    Value<int>? longBreakMinutes,
+    Value<int>? sessionsBeforeLongBreak,
+  }) {
+    return PomodoroSettingsCompanion(
+      id: id ?? this.id,
+      workDurationMinutes: workDurationMinutes ?? this.workDurationMinutes,
+      shortBreakMinutes: shortBreakMinutes ?? this.shortBreakMinutes,
+      longBreakMinutes: longBreakMinutes ?? this.longBreakMinutes,
+      sessionsBeforeLongBreak:
+          sessionsBeforeLongBreak ?? this.sessionsBeforeLongBreak,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (workDurationMinutes.present) {
+      map['work_duration_minutes'] = Variable<int>(workDurationMinutes.value);
+    }
+    if (shortBreakMinutes.present) {
+      map['short_break_minutes'] = Variable<int>(shortBreakMinutes.value);
+    }
+    if (longBreakMinutes.present) {
+      map['long_break_minutes'] = Variable<int>(longBreakMinutes.value);
+    }
+    if (sessionsBeforeLongBreak.present) {
+      map['sessions_before_long_break'] = Variable<int>(
+        sessionsBeforeLongBreak.value,
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PomodoroSettingsCompanion(')
+          ..write('id: $id, ')
+          ..write('workDurationMinutes: $workDurationMinutes, ')
+          ..write('shortBreakMinutes: $shortBreakMinutes, ')
+          ..write('longBreakMinutes: $longBreakMinutes, ')
+          ..write('sessionsBeforeLongBreak: $sessionsBeforeLongBreak')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PomodoroLogsTable extends PomodoroLogs
+    with TableInfo<$PomodoroLogsTable, PomodoroLog> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PomodoroLogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationMinutesMeta = const VerificationMeta(
+    'durationMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> durationMinutes = GeneratedColumn<int>(
+    'duration_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    completedAt,
+    durationMinutes,
+    description,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pomodoro_logs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PomodoroLog> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedAtMeta);
+    }
+    if (data.containsKey('duration_minutes')) {
+      context.handle(
+        _durationMinutesMeta,
+        durationMinutes.isAcceptableOrUnknown(
+          data['duration_minutes']!,
+          _durationMinutesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_durationMinutesMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PomodoroLog map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PomodoroLog(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      )!,
+      durationMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_minutes'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+    );
+  }
+
+  @override
+  $PomodoroLogsTable createAlias(String alias) {
+    return $PomodoroLogsTable(attachedDatabase, alias);
+  }
+}
+
+class PomodoroLog extends DataClass implements Insertable<PomodoroLog> {
+  final int id;
+  final DateTime completedAt;
+  final int durationMinutes;
+  final String description;
+  const PomodoroLog({
+    required this.id,
+    required this.completedAt,
+    required this.durationMinutes,
+    required this.description,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['completed_at'] = Variable<DateTime>(completedAt);
+    map['duration_minutes'] = Variable<int>(durationMinutes);
+    map['description'] = Variable<String>(description);
+    return map;
+  }
+
+  PomodoroLogsCompanion toCompanion(bool nullToAbsent) {
+    return PomodoroLogsCompanion(
+      id: Value(id),
+      completedAt: Value(completedAt),
+      durationMinutes: Value(durationMinutes),
+      description: Value(description),
+    );
+  }
+
+  factory PomodoroLog.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PomodoroLog(
+      id: serializer.fromJson<int>(json['id']),
+      completedAt: serializer.fromJson<DateTime>(json['completedAt']),
+      durationMinutes: serializer.fromJson<int>(json['durationMinutes']),
+      description: serializer.fromJson<String>(json['description']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'completedAt': serializer.toJson<DateTime>(completedAt),
+      'durationMinutes': serializer.toJson<int>(durationMinutes),
+      'description': serializer.toJson<String>(description),
+    };
+  }
+
+  PomodoroLog copyWith({
+    int? id,
+    DateTime? completedAt,
+    int? durationMinutes,
+    String? description,
+  }) => PomodoroLog(
+    id: id ?? this.id,
+    completedAt: completedAt ?? this.completedAt,
+    durationMinutes: durationMinutes ?? this.durationMinutes,
+    description: description ?? this.description,
+  );
+  PomodoroLog copyWithCompanion(PomodoroLogsCompanion data) {
+    return PomodoroLog(
+      id: data.id.present ? data.id.value : this.id,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      durationMinutes: data.durationMinutes.present
+          ? data.durationMinutes.value
+          : this.durationMinutes,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PomodoroLog(')
+          ..write('id: $id, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('durationMinutes: $durationMinutes, ')
+          ..write('description: $description')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, completedAt, durationMinutes, description);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PomodoroLog &&
+          other.id == this.id &&
+          other.completedAt == this.completedAt &&
+          other.durationMinutes == this.durationMinutes &&
+          other.description == this.description);
+}
+
+class PomodoroLogsCompanion extends UpdateCompanion<PomodoroLog> {
+  final Value<int> id;
+  final Value<DateTime> completedAt;
+  final Value<int> durationMinutes;
+  final Value<String> description;
+  const PomodoroLogsCompanion({
+    this.id = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.durationMinutes = const Value.absent(),
+    this.description = const Value.absent(),
+  });
+  PomodoroLogsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime completedAt,
+    required int durationMinutes,
+    this.description = const Value.absent(),
+  }) : completedAt = Value(completedAt),
+       durationMinutes = Value(durationMinutes);
+  static Insertable<PomodoroLog> custom({
+    Expression<int>? id,
+    Expression<DateTime>? completedAt,
+    Expression<int>? durationMinutes,
+    Expression<String>? description,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (durationMinutes != null) 'duration_minutes': durationMinutes,
+      if (description != null) 'description': description,
+    });
+  }
+
+  PomodoroLogsCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? completedAt,
+    Value<int>? durationMinutes,
+    Value<String>? description,
+  }) {
+    return PomodoroLogsCompanion(
+      id: id ?? this.id,
+      completedAt: completedAt ?? this.completedAt,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      description: description ?? this.description,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    if (durationMinutes.present) {
+      map['duration_minutes'] = Variable<int>(durationMinutes.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PomodoroLogsCompanion(')
+          ..write('id: $id, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('durationMinutes: $durationMinutes, ')
+          ..write('description: $description')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2414,6 +3112,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LifeCalendarSettingsTable lifeCalendarSettings =
       $LifeCalendarSettingsTable(this);
   late final $WeeklyReviewsTable weeklyReviews = $WeeklyReviewsTable(this);
+  late final $PomodoroSettingsTable pomodoroSettings = $PomodoroSettingsTable(
+    this,
+  );
+  late final $PomodoroLogsTable pomodoroLogs = $PomodoroLogsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2426,6 +3128,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     dailyReviews,
     lifeCalendarSettings,
     weeklyReviews,
+    pomodoroSettings,
+    pomodoroLogs,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4056,6 +4760,413 @@ typedef $$WeeklyReviewsTableProcessedTableManager =
       WeeklyReview,
       PrefetchHooks Function()
     >;
+typedef $$PomodoroSettingsTableCreateCompanionBuilder =
+    PomodoroSettingsCompanion Function({
+      Value<int> id,
+      Value<int> workDurationMinutes,
+      Value<int> shortBreakMinutes,
+      Value<int> longBreakMinutes,
+      Value<int> sessionsBeforeLongBreak,
+    });
+typedef $$PomodoroSettingsTableUpdateCompanionBuilder =
+    PomodoroSettingsCompanion Function({
+      Value<int> id,
+      Value<int> workDurationMinutes,
+      Value<int> shortBreakMinutes,
+      Value<int> longBreakMinutes,
+      Value<int> sessionsBeforeLongBreak,
+    });
+
+class $$PomodoroSettingsTableFilterComposer
+    extends Composer<_$AppDatabase, $PomodoroSettingsTable> {
+  $$PomodoroSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get workDurationMinutes => $composableBuilder(
+    column: $table.workDurationMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get shortBreakMinutes => $composableBuilder(
+    column: $table.shortBreakMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get longBreakMinutes => $composableBuilder(
+    column: $table.longBreakMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sessionsBeforeLongBreak => $composableBuilder(
+    column: $table.sessionsBeforeLongBreak,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PomodoroSettingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PomodoroSettingsTable> {
+  $$PomodoroSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get workDurationMinutes => $composableBuilder(
+    column: $table.workDurationMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get shortBreakMinutes => $composableBuilder(
+    column: $table.shortBreakMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get longBreakMinutes => $composableBuilder(
+    column: $table.longBreakMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sessionsBeforeLongBreak => $composableBuilder(
+    column: $table.sessionsBeforeLongBreak,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PomodoroSettingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PomodoroSettingsTable> {
+  $$PomodoroSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get workDurationMinutes => $composableBuilder(
+    column: $table.workDurationMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get shortBreakMinutes => $composableBuilder(
+    column: $table.shortBreakMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get longBreakMinutes => $composableBuilder(
+    column: $table.longBreakMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sessionsBeforeLongBreak => $composableBuilder(
+    column: $table.sessionsBeforeLongBreak,
+    builder: (column) => column,
+  );
+}
+
+class $$PomodoroSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PomodoroSettingsTable,
+          PomodoroSetting,
+          $$PomodoroSettingsTableFilterComposer,
+          $$PomodoroSettingsTableOrderingComposer,
+          $$PomodoroSettingsTableAnnotationComposer,
+          $$PomodoroSettingsTableCreateCompanionBuilder,
+          $$PomodoroSettingsTableUpdateCompanionBuilder,
+          (
+            PomodoroSetting,
+            BaseReferences<
+              _$AppDatabase,
+              $PomodoroSettingsTable,
+              PomodoroSetting
+            >,
+          ),
+          PomodoroSetting,
+          PrefetchHooks Function()
+        > {
+  $$PomodoroSettingsTableTableManager(
+    _$AppDatabase db,
+    $PomodoroSettingsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PomodoroSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PomodoroSettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PomodoroSettingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> workDurationMinutes = const Value.absent(),
+                Value<int> shortBreakMinutes = const Value.absent(),
+                Value<int> longBreakMinutes = const Value.absent(),
+                Value<int> sessionsBeforeLongBreak = const Value.absent(),
+              }) => PomodoroSettingsCompanion(
+                id: id,
+                workDurationMinutes: workDurationMinutes,
+                shortBreakMinutes: shortBreakMinutes,
+                longBreakMinutes: longBreakMinutes,
+                sessionsBeforeLongBreak: sessionsBeforeLongBreak,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> workDurationMinutes = const Value.absent(),
+                Value<int> shortBreakMinutes = const Value.absent(),
+                Value<int> longBreakMinutes = const Value.absent(),
+                Value<int> sessionsBeforeLongBreak = const Value.absent(),
+              }) => PomodoroSettingsCompanion.insert(
+                id: id,
+                workDurationMinutes: workDurationMinutes,
+                shortBreakMinutes: shortBreakMinutes,
+                longBreakMinutes: longBreakMinutes,
+                sessionsBeforeLongBreak: sessionsBeforeLongBreak,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PomodoroSettingsTable, PomodoroSetting>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PomodoroSettingsTable,
+                    PomodoroSetting
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PomodoroSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PomodoroSettingsTable,
+      PomodoroSetting,
+      $$PomodoroSettingsTableFilterComposer,
+      $$PomodoroSettingsTableOrderingComposer,
+      $$PomodoroSettingsTableAnnotationComposer,
+      $$PomodoroSettingsTableCreateCompanionBuilder,
+      $$PomodoroSettingsTableUpdateCompanionBuilder,
+      (
+        PomodoroSetting,
+        BaseReferences<_$AppDatabase, $PomodoroSettingsTable, PomodoroSetting>,
+      ),
+      PomodoroSetting,
+      PrefetchHooks Function()
+    >;
+typedef $$PomodoroLogsTableCreateCompanionBuilder =
+    PomodoroLogsCompanion Function({
+      Value<int> id,
+      required DateTime completedAt,
+      required int durationMinutes,
+      Value<String> description,
+    });
+typedef $$PomodoroLogsTableUpdateCompanionBuilder =
+    PomodoroLogsCompanion Function({
+      Value<int> id,
+      Value<DateTime> completedAt,
+      Value<int> durationMinutes,
+      Value<String> description,
+    });
+
+class $$PomodoroLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $PomodoroLogsTable> {
+  $$PomodoroLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PomodoroLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PomodoroLogsTable> {
+  $$PomodoroLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PomodoroLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PomodoroLogsTable> {
+  $$PomodoroLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get completedAt => $composableBuilder(
+    column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+}
+
+class $$PomodoroLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PomodoroLogsTable,
+          PomodoroLog,
+          $$PomodoroLogsTableFilterComposer,
+          $$PomodoroLogsTableOrderingComposer,
+          $$PomodoroLogsTableAnnotationComposer,
+          $$PomodoroLogsTableCreateCompanionBuilder,
+          $$PomodoroLogsTableUpdateCompanionBuilder,
+          (
+            PomodoroLog,
+            BaseReferences<_$AppDatabase, $PomodoroLogsTable, PomodoroLog>,
+          ),
+          PomodoroLog,
+          PrefetchHooks Function()
+        > {
+  $$PomodoroLogsTableTableManager(_$AppDatabase db, $PomodoroLogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PomodoroLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PomodoroLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PomodoroLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> completedAt = const Value.absent(),
+                Value<int> durationMinutes = const Value.absent(),
+                Value<String> description = const Value.absent(),
+              }) => PomodoroLogsCompanion(
+                id: id,
+                completedAt: completedAt,
+                durationMinutes: durationMinutes,
+                description: description,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime completedAt,
+                required int durationMinutes,
+                Value<String> description = const Value.absent(),
+              }) => PomodoroLogsCompanion.insert(
+                id: id,
+                completedAt: completedAt,
+                durationMinutes: durationMinutes,
+                description: description,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PomodoroLogsTable, PomodoroLog>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PomodoroLogsTable,
+                    PomodoroLog
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PomodoroLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PomodoroLogsTable,
+      PomodoroLog,
+      $$PomodoroLogsTableFilterComposer,
+      $$PomodoroLogsTableOrderingComposer,
+      $$PomodoroLogsTableAnnotationComposer,
+      $$PomodoroLogsTableCreateCompanionBuilder,
+      $$PomodoroLogsTableUpdateCompanionBuilder,
+      (
+        PomodoroLog,
+        BaseReferences<_$AppDatabase, $PomodoroLogsTable, PomodoroLog>,
+      ),
+      PomodoroLog,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4074,4 +5185,8 @@ class $AppDatabaseManager {
       $$LifeCalendarSettingsTableTableManager(_db, _db.lifeCalendarSettings);
   $$WeeklyReviewsTableTableManager get weeklyReviews =>
       $$WeeklyReviewsTableTableManager(_db, _db.weeklyReviews);
+  $$PomodoroSettingsTableTableManager get pomodoroSettings =>
+      $$PomodoroSettingsTableTableManager(_db, _db.pomodoroSettings);
+  $$PomodoroLogsTableTableManager get pomodoroLogs =>
+      $$PomodoroLogsTableTableManager(_db, _db.pomodoroLogs);
 }
