@@ -17,6 +17,8 @@ class PomodoroState extends Equatable {
     required this.longBreakMinutes,
     required this.sessionsBeforeLongBreak,
     required this.todayLogs,
+    required this.sessionElapsedSeconds,
+    required this.isSessionActive,
     this.backgroundImagePath,
     this.errorMessage,
   });
@@ -33,6 +35,8 @@ class PomodoroState extends Equatable {
       longBreakMinutes: 15,
       sessionsBeforeLongBreak: 4,
       todayLogs: [],
+      sessionElapsedSeconds: 0,
+      isSessionActive: false,
       backgroundImagePath: null,
     );
   }
@@ -47,6 +51,8 @@ class PomodoroState extends Equatable {
   final int longBreakMinutes;
   final int sessionsBeforeLongBreak;
   final List<PomodoroLog> todayLogs;
+  final int sessionElapsedSeconds;
+  final bool isSessionActive;
   final String? backgroundImagePath;
   final String? errorMessage;
 
@@ -66,6 +72,16 @@ class PomodoroState extends Equatable {
     return '$minutes:$seconds';
   }
 
+  String get sessionElapsedFormatted {
+    final hours = sessionElapsedSeconds ~/ 3600;
+    final minutes = (sessionElapsedSeconds % 3600) ~/ 60;
+    final seconds = sessionElapsedSeconds % 60;
+    if (hours > 0) {
+      return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    }
+    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+
   PomodoroState copyWith({
     PomodoroMode? mode,
     PomodoroStatus? status,
@@ -77,6 +93,8 @@ class PomodoroState extends Equatable {
     int? longBreakMinutes,
     int? sessionsBeforeLongBreak,
     List<PomodoroLog>? todayLogs,
+    int? sessionElapsedSeconds,
+    bool? isSessionActive,
     Object? backgroundImagePath = _unspecified,
     String? errorMessage,
   }) {
@@ -92,6 +110,9 @@ class PomodoroState extends Equatable {
       sessionsBeforeLongBreak:
           sessionsBeforeLongBreak ?? this.sessionsBeforeLongBreak,
       todayLogs: todayLogs ?? this.todayLogs,
+      sessionElapsedSeconds:
+          sessionElapsedSeconds ?? this.sessionElapsedSeconds,
+      isSessionActive: isSessionActive ?? this.isSessionActive,
       backgroundImagePath: backgroundImagePath == _unspecified
           ? this.backgroundImagePath
           : (backgroundImagePath as String?),
@@ -111,6 +132,8 @@ class PomodoroState extends Equatable {
         longBreakMinutes,
         sessionsBeforeLongBreak,
         todayLogs,
+        sessionElapsedSeconds,
+        isSessionActive,
         backgroundImagePath,
         errorMessage,
       ];

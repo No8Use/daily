@@ -104,7 +104,11 @@ class PomodoroSettingsBottomSheet extends StatelessWidget {
                   const SizedBox(height: 20),
 
                   // 1. Work Duration Slider (5 min steps)
-                  _buildSettingHeader('Время работы', '$workMin мин'),
+                  SettingsPomodoroHeader(
+                    title: 'Время работы',
+                    valueStr: '$workMin мин'
+                  ),
+
                   SliderTheme(
                     data: sliderTheme,
                     child: Slider(
@@ -114,17 +118,23 @@ class PomodoroSettingsBottomSheet extends StatelessWidget {
                       divisions: 23, // (120 - 5) / 5 = 23 steps
                       onChanged: (value) {
                         final val = _roundTo5(value, min: 5, max: 120);
-                        cubit.updateDraftSettings(workDurationMinutes: val);
-                      },
-                      onChangeEnd: (_) {
-                        cubit.saveSettings();
+                        cubit.updateSettings(
+                          workDurationMinutes: val,
+                          shortBreakMinutes: state.shortBreakMinutes,
+                          longBreakMinutes: state.longBreakMinutes,
+                          sessionsBeforeLongBreak: state.sessionsBeforeLongBreak,
+                        );
                       },
                     ),
                   ),
                   const SizedBox(height: 12),
 
                   // 2. Short Break Slider (5 min steps)
-                  _buildSettingHeader('Короткий перерыв', '$shortMin мин'),
+                  SettingsPomodoroHeader(
+                    title: 'Короткий перерыв',
+                    valueStr: '$shortMin мин'
+                  ),
+
                   SliderTheme(
                     data: sliderTheme,
                     child: Slider(
@@ -134,17 +144,22 @@ class PomodoroSettingsBottomSheet extends StatelessWidget {
                       divisions: 11, // (60 - 5) / 5 = 11 steps
                       onChanged: (value) {
                         final val = _roundTo5(value, min: 5, max: 60);
-                        cubit.updateDraftSettings(shortBreakMinutes: val);
-                      },
-                      onChangeEnd: (_) {
-                        cubit.saveSettings();
+                        cubit.updateSettings(
+                          workDurationMinutes: state.workDurationMinutes,
+                          shortBreakMinutes: val,
+                          longBreakMinutes: state.longBreakMinutes,
+                          sessionsBeforeLongBreak: state.sessionsBeforeLongBreak,
+                        );
                       },
                     ),
                   ),
                   const SizedBox(height: 12),
 
                   // 3. Long Break Slider (5 min steps)
-                  _buildSettingHeader('Длинный перерыв', '$longMin мин'),
+                  SettingsPomodoroHeader(
+                    title: 'Длинный перерыв',
+                    valueStr: '$longMin мин'
+                  ),
                   SliderTheme(
                     data: sliderTheme,
                     child: Slider(
@@ -154,19 +169,21 @@ class PomodoroSettingsBottomSheet extends StatelessWidget {
                       divisions: 23, // (120 - 5) / 5 = 23 steps
                       onChanged: (value) {
                         final val = _roundTo5(value, min: 5, max: 120);
-                        cubit.updateDraftSettings(longBreakMinutes: val);
-                      },
-                      onChangeEnd: (_) {
-                        cubit.saveSettings();
+                        cubit.updateSettings(
+                          workDurationMinutes: state.workDurationMinutes,
+                          shortBreakMinutes: state.shortBreakMinutes,
+                          longBreakMinutes: val,
+                          sessionsBeforeLongBreak: state.sessionsBeforeLongBreak,
+                        );
                       },
                     ),
                   ),
                   const SizedBox(height: 12),
 
                   // 4. Sessions Count Slider (2 to 6)
-                  _buildSettingHeader(
-                    'Сессий до длинного перерыва',
-                    '$sessions',
+                  SettingsPomodoroHeader(
+                    title: 'Сессий до длинного перерыва',
+                    valueStr: '$sessions',
                   ),
                   SliderTheme(
                     data: sliderTheme,
@@ -176,12 +193,12 @@ class PomodoroSettingsBottomSheet extends StatelessWidget {
                       max: 6,
                       divisions: 4,
                       onChanged: (value) {
-                        cubit.updateDraftSettings(
+                        cubit.updateSettings(
+                          workDurationMinutes: state.workDurationMinutes,
+                          shortBreakMinutes: state.shortBreakMinutes,
+                          longBreakMinutes: state.longBreakMinutes,
                           sessionsBeforeLongBreak: value.round(),
                         );
-                      },
-                      onChangeEnd: (_) {
-                        cubit.saveSettings();
                       },
                     ),
                   ),
@@ -278,8 +295,20 @@ class PomodoroSettingsBottomSheet extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _buildSettingHeader(String title, String valueStr) {
+class SettingsPomodoroHeader extends StatelessWidget {
+  const SettingsPomodoroHeader({
+    super.key,
+    required this.title,
+    required this.valueStr
+  });
+
+  final String title;
+  final String valueStr;
+
+  @override
+  Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -302,5 +331,6 @@ class PomodoroSettingsBottomSheet extends StatelessWidget {
     );
   }
 }
+
 
 typedef PomodoroSettingsDialog = PomodoroSettingsBottomSheet;

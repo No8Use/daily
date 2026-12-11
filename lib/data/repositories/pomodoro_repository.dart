@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:daily/data/database/app_database.dart';
 import 'package:daily/utils/date_utils.dart';
 import 'package:daily/utils/image_storage_service.dart';
@@ -20,7 +22,7 @@ class PomodoroRepository {
     }
 
     // Default settings
-    await db.into(db.pomodoroSettings).insertOnConflictUpdate(
+    await db.into(db.pomodoroSettings).insert(
           const PomodoroSettingsCompanion(
             id: Value(1),
             workDurationMinutes: Value(25),
@@ -39,15 +41,28 @@ class PomodoroRepository {
     required int longBreakMinutes,
     required int sessionsBeforeLongBreak,
   }) async {
-    await db.into(db.pomodoroSettings).insertOnConflictUpdate(
-          PomodoroSettingsCompanion(
-            id: const Value(1),
-            workDurationMinutes: Value(workDurationMinutes),
-            shortBreakMinutes: Value(shortBreakMinutes),
-            longBreakMinutes: Value(longBreakMinutes),
-            sessionsBeforeLongBreak: Value(sessionsBeforeLongBreak),
-          ),
-        );
+    final existing = await db.select(db.pomodoroSettings).getSingleOrNull();
+
+    if (existing == null) {
+      await db.into(db.pomodoroSettings).insert(
+            PomodoroSettingsCompanion(
+              id: const Value(1),
+              workDurationMinutes: Value(workDurationMinutes),
+              shortBreakMinutes: Value(shortBreakMinutes),
+              longBreakMinutes: Value(longBreakMinutes),
+              sessionsBeforeLongBreak: Value(sessionsBeforeLongBreak),
+            ),
+          );
+    } else {
+      await db.update(db.pomodoroSettings).write(
+            PomodoroSettingsCompanion(
+              workDurationMinutes: Value(workDurationMinutes),
+              shortBreakMinutes: Value(shortBreakMinutes),
+              longBreakMinutes: Value(longBreakMinutes),
+              sessionsBeforeLongBreak: Value(sessionsBeforeLongBreak),
+            ),
+          );
+    }
   }
 
   Future<String?> getBackgroundImagePath() =>

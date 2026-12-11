@@ -99,11 +99,6 @@ class PomodoroSettings extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
-
-  @override
-  List<String> get customConstraints => [
-    'CHECK (id = 1)',
-  ];
 }
 
 /// Table: PomodoroLogs (Completed pomodoro work session logs)
