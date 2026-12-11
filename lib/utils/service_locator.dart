@@ -15,6 +15,7 @@ import 'package:daily/data/repositories/pomodoro_repository.dart';
 import 'package:daily/data/repositories/reviews_repository.dart';
 import 'package:daily/data/repositories/tasks_repository.dart';
 import 'package:daily/utils/backup_service.dart';
+import 'package:daily/utils/image_storage_service.dart';
 import 'package:daily/utils/notification_service.dart';
 import 'package:get_it/get_it.dart';
 
@@ -28,6 +29,7 @@ Future<void> setupServiceLocator() async {
   // Services
   getIt.registerLazySingleton<NotificationService>(() => NotificationService());
   getIt.registerLazySingleton<BackupService>(() => BackupService(getIt<AppDatabase>()));
+  getIt.registerLazySingleton<ImageStorageService>(() => ImageStorageService());
 
   // Repositories
   getIt.registerLazySingleton<HabitsRepository>(() => HabitsRepository(getIt<AppDatabase>()));
@@ -38,7 +40,10 @@ Future<void> setupServiceLocator() async {
     () => LifeCalendarRepository(getIt<AppDatabase>()),
   );
   getIt.registerLazySingleton<PomodoroRepository>(
-    () => PomodoroRepository(getIt<AppDatabase>()),
+    () => PomodoroRepository(
+      getIt<AppDatabase>(),
+      imageStorageService: getIt<ImageStorageService>(),
+    ),
   );
 
   // Cubits

@@ -1,15 +1,16 @@
-import 'dart:io';
-
 import 'package:daily/data/database/app_database.dart';
 import 'package:daily/utils/date_utils.dart';
+import 'package:daily/utils/image_storage_service.dart';
 import 'package:drift/drift.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 class PomodoroRepository {
-  PomodoroRepository(this.db);
+  PomodoroRepository(
+    this.db, {
+    ImageStorageService? imageStorageService,
+  }) : _imageStorage = imageStorageService ?? ImageStorageService();
 
   final AppDatabase db;
+  final ImageStorageService _imageStorage;
 
   Future<PomodoroSetting> getSettings() async {
     final settings = await db.select(db.pomodoroSettings).getSingleOrNull();
@@ -49,30 +50,14 @@ class PomodoroRepository {
         );
   }
 
-  Future<String?> getBackgroundImagePath() async {
-    final appDir = await getApplicationDocumentsDirectory();
-    final file = File(p.join(appDir.path, 'pomodoro_bg_img'));
-    if (await file.exists()) {
-      return file.path;
-    }
-    return null;
-  }
+  Future<String?> getBackgroundImagePath() =>
+      _imageStorage.getPomodoroBackgroundImagePath();
 
-  Future<String> saveBackgroundImage(String sourcePath) async {
-    final appDir = await getApplicationDocumentsDirectory();
-    final targetFile = File(p.join(appDir.path, 'pomodoro_bg_img'));
-    final sourceFile = File(sourcePath);
-    await sourceFile.copy(targetFile.path);
-    return targetFile.path;
-  }
+  Future<String> saveBackgroundImage(String sourcePath) =>
+      _imageStorage.savePomodoroBackgroundImage(sourcePath);
 
-  Future<void> clearBackgroundImage() async {
-    final appDir = await getApplicationDocumentsDirectory();
-    final targetFile = File(p.join(appDir.path, 'pomodoro_bg_img'));
-    if (await targetFile.exists()) {
-      await targetFile.delete();
-    }
-  }
+  Future<void> clearBackgroundImage() =>
+      _imageStorage.clearPomodoroBackgroundImage();
 
   Future<int> logCompletedSession({
     required DateTime completedAt,

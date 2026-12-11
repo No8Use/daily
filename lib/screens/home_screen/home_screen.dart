@@ -8,7 +8,7 @@ import 'package:daily/cubits/reviews/reviews_cubit.dart';
 import 'package:daily/cubits/tasks/tasks_cubit.dart';
 import 'package:daily/data/data_utils/life_calendar_calculator.dart';
 import 'package:daily/dialogs/import_mode_dialog.dart';
-import 'package:daily/dialogs/pomodoro_settings_dialog.dart';
+import 'package:daily/widgets/pomodoro_settings_bottom_sheet.dart';
 import 'package:daily/screens/home_screen/nav_bar_item.dart';
 import 'package:daily/screens/pomodoro_screen/pomodoro_screen.dart';
 import 'package:daily/screens/summary_screen/summary_screen.dart';

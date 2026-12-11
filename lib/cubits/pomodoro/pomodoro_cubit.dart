@@ -144,37 +144,84 @@ class PomodoroCubit extends Cubit<PomodoroState> {
     }
   }
 
+  void updateDraftSettings({
+    int? workDurationMinutes,
+    int? shortBreakMinutes,
+    int? longBreakMinutes,
+    int? sessionsBeforeLongBreak,
+  }) {
+    final newWork = workDurationMinutes ?? state.workDurationMinutes;
+    final newShort = shortBreakMinutes ?? state.shortBreakMinutes;
+    final newLong = longBreakMinutes ?? state.longBreakMinutes;
+    final newSessions = sessionsBeforeLongBreak ?? state.sessionsBeforeLongBreak;
+
+    int modeDurationMinutes;
+    switch (state.mode) {
+      case PomodoroMode.work:
+        modeDurationMinutes = newWork;
+        break;
+      case PomodoroMode.shortBreak:
+        modeDurationMinutes = newShort;
+        break;
+      case PomodoroMode.longBreak:
+        modeDurationMinutes = newLong;
+        break;
+    }
+
+    final newTotalSec = modeDurationMinutes * 60;
+
+    if (state.status == PomodoroStatus.idle) {
+      emit(
+        state.copyWith(
+          workDurationMinutes: newWork,
+          shortBreakMinutes: newShort,
+          longBreakMinutes: newLong,
+          sessionsBeforeLongBreak: newSessions,
+          remainingSeconds: newTotalSec,
+          totalSeconds: newTotalSec,
+        ),
+      );
+    } else {
+      final clampedRemaining = state.remainingSeconds.clamp(0, newTotalSec);
+      emit(
+        state.copyWith(
+          workDurationMinutes: newWork,
+          shortBreakMinutes: newShort,
+          longBreakMinutes: newLong,
+          sessionsBeforeLongBreak: newSessions,
+          totalSeconds: newTotalSec,
+          remainingSeconds: clampedRemaining,
+        ),
+      );
+    }
+  }
+
+  Future<void> saveSettings() async {
+    try {
+      await repository.saveSettings(
+        workDurationMinutes: state.workDurationMinutes,
+        shortBreakMinutes: state.shortBreakMinutes,
+        longBreakMinutes: state.longBreakMinutes,
+        sessionsBeforeLongBreak: state.sessionsBeforeLongBreak,
+      );
+    } catch (e) {
+      emit(state.copyWith(errorMessage: e.toString()));
+    }
+  }
+
   Future<void> updateSettings({
     required int workDurationMinutes,
     required int shortBreakMinutes,
     required int longBreakMinutes,
     required int sessionsBeforeLongBreak,
   }) async {
-    try {
-      await repository.saveSettings(
-        workDurationMinutes: workDurationMinutes,
-        shortBreakMinutes: shortBreakMinutes,
-        longBreakMinutes: longBreakMinutes,
-        sessionsBeforeLongBreak: sessionsBeforeLongBreak,
-      );
-
-      final workSec = workDurationMinutes * 60;
-
-      emit(
-        state.copyWith(
-          workDurationMinutes: workDurationMinutes,
-          shortBreakMinutes: shortBreakMinutes,
-          longBreakMinutes: longBreakMinutes,
-          sessionsBeforeLongBreak: sessionsBeforeLongBreak,
-          mode: PomodoroMode.work,
-          status: PomodoroStatus.idle,
-          remainingSeconds: workSec,
-          totalSeconds: workSec,
-        ),
-      );
-    } catch (e) {
-      emit(state.copyWith(errorMessage: e.toString()));
-    }
+    updateDraftSettings(
+      workDurationMinutes: workDurationMinutes,
+      shortBreakMinutes: shortBreakMinutes,
+      longBreakMinutes: longBreakMinutes,
+      sessionsBeforeLongBreak: sessionsBeforeLongBreak,
+    );
+    await saveSettings();
   }
 
   Future<void> setBackgroundImage(String path) async {
