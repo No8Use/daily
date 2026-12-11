@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:daily/cubits/pomodoro/pomodoro_state.dart';
+import 'package:daily/data/database/app_database.dart';
 import 'package:daily/data/repositories/pomodoro_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -16,13 +17,54 @@ class PomodoroCubit extends Cubit<PomodoroState> {
     return super.close();
   }
 
+  Future<void> _persistState() async {
+    try {
+      await repository.saveTimerState(
+        workDurationMinutes: state.workDurationMinutes,
+        shortBreakMinutes: state.shortBreakMinutes,
+        longBreakMinutes: state.longBreakMinutes,
+        sessionsBeforeLongBreak: state.sessionsBeforeLongBreak,
+        sessionElapsedSeconds: state.sessionElapsedSeconds,
+        isSessionActive: state.isSessionActive,
+        remainingSeconds: state.remainingSeconds,
+        mode: state.mode.name,
+        status: state.status.name,
+        lastUpdatedTime: DateTime.now(),
+      );
+    } catch (_) {}
+  }
+
   Future<void> load() async {
     try {
       final settings = await repository.getSettings();
       final todayLogs = await repository.getTodayLogs();
       final bgPath = await repository.getBackgroundImagePath();
 
-      final workSec = settings.workDurationMinutes * 60;
+      int remaining = settings.remainingSeconds;
+      int elapsed = settings.sessionElapsedSeconds;
+      var status = PomodoroStatus.values.firstWhere(
+        (e) => e.name == settings.status,
+        orElse: () => PomodoroStatus.idle,
+      );
+      final mode = PomodoroMode.values.firstWhere(
+        (e) => e.name == settings.mode,
+        orElse: () => PomodoroMode.work,
+      );
+
+      // If running when app closed/backgrounded, calculate elapsed time delta
+      if (status == PomodoroStatus.running && settings.lastUpdatedTime != null) {
+        final delta = DateTime.now().difference(settings.lastUpdatedTime!).inSeconds;
+        if (delta > 0) {
+          remaining -= delta;
+          elapsed += delta;
+        }
+      }
+
+      final totalSec = _getDurationForModeStatic(mode, settings) * 60;
+      if (remaining <= 0) {
+        remaining = totalSec;
+        status = PomodoroStatus.idle;
+      }
 
       emit(
         state.copyWith(
@@ -30,34 +72,59 @@ class PomodoroCubit extends Cubit<PomodoroState> {
           shortBreakMinutes: settings.shortBreakMinutes,
           longBreakMinutes: settings.longBreakMinutes,
           sessionsBeforeLongBreak: settings.sessionsBeforeLongBreak,
-          remainingSeconds: workSec,
-          totalSeconds: workSec,
+          completedCycles: todayLogs.length,
+          remainingSeconds: remaining,
+          totalSeconds: totalSec,
           todayLogs: todayLogs,
           backgroundImagePath: bgPath,
+          sessionElapsedSeconds: elapsed,
+          isSessionActive: settings.isSessionActive,
+          mode: mode,
+          status: status,
         ),
       );
+
+      if (status == PomodoroStatus.running) {
+        _timer?.cancel();
+        _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+          _onTick();
+        });
+      }
     } catch (e) {
       emit(state.copyWith(errorMessage: e.toString()));
     }
   }
 
-  void start() {
+  int _getDurationForModeStatic(PomodoroMode mode, PomodoroSetting settings) {
+    switch (mode) {
+      case PomodoroMode.work:
+        return settings.workDurationMinutes;
+      case PomodoroMode.shortBreak:
+        return settings.shortBreakMinutes;
+      case PomodoroMode.longBreak:
+        return settings.longBreakMinutes;
+    }
+  }
+
+  Future<void> start() async {
     if (state.status == PomodoroStatus.running) return;
 
     _timer?.cancel();
     emit(state.copyWith(status: PomodoroStatus.running, isSessionActive: true));
+    await _persistState();
 
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       _onTick();
     });
   }
 
-  void pause() {
+  Future<void> pause() async {
     _timer?.cancel();
     emit(state.copyWith(status: PomodoroStatus.paused));
+    await _persistState();
   }
 
-  void reset() {
+  Future<void> reset() async {
     _timer?.cancel();
     final totalSec = _getDurationForMode(state.mode) * 60;
     emit(
@@ -69,11 +136,13 @@ class PomodoroCubit extends Cubit<PomodoroState> {
         sessionElapsedSeconds: 0,
       ),
     );
+    await _persistState();
   }
 
-  void skip() {
+  Future<void> skip() async {
     _timer?.cancel();
     _advanceToNextMode(wasWorkCompleted: false);
+    await _persistState();
   }
 
   Future<void> _onTick() async {
@@ -88,6 +157,7 @@ class PomodoroCubit extends Cubit<PomodoroState> {
           sessionElapsedSeconds: newElapsed,
         ),
       );
+      await _persistState();
     } else {
       _timer?.cancel();
       await _onPhaseFinished();
@@ -103,7 +173,7 @@ class PomodoroCubit extends Cubit<PomodoroState> {
       );
 
       final todayLogs = await repository.getTodayLogs();
-      final nextCycles = state.completedCycles + 1;
+      final nextCycles = todayLogs.length;
       final isLastSession = nextCycles >= state.sessionsBeforeLongBreak;
 
       emit(
@@ -119,6 +189,7 @@ class PomodoroCubit extends Cubit<PomodoroState> {
     } else {
       _advanceToNextMode(wasWorkCompleted: false);
     }
+    await _persistState();
   }
 
   void _advanceToNextMode({required bool wasWorkCompleted}) {
@@ -158,16 +229,16 @@ class PomodoroCubit extends Cubit<PomodoroState> {
     }
   }
 
-  void updateDraftSettings({
-    int? workDurationMinutes,
-    int? shortBreakMinutes,
-    int? longBreakMinutes,
-    int? sessionsBeforeLongBreak,
-  }) {
-    final newWork = workDurationMinutes ?? state.workDurationMinutes;
-    final newShort = shortBreakMinutes ?? state.shortBreakMinutes;
-    final newLong = longBreakMinutes ?? state.longBreakMinutes;
-    final newSessions = sessionsBeforeLongBreak ?? state.sessionsBeforeLongBreak;
+  Future<void> updateSettings({
+    required int workDurationMinutes,
+    required int shortBreakMinutes,
+    required int longBreakMinutes,
+    required int sessionsBeforeLongBreak,
+  }) async {
+    final newWork = workDurationMinutes;
+    final newShort = shortBreakMinutes;
+    final newLong = longBreakMinutes;
+    final newSessions = sessionsBeforeLongBreak;
 
     int modeDurationMinutes;
     switch (state.mode) {
@@ -208,20 +279,6 @@ class PomodoroCubit extends Cubit<PomodoroState> {
         ),
       );
     }
-  }
-
-  Future<void> updateSettings({
-    required int workDurationMinutes,
-    required int shortBreakMinutes,
-    required int longBreakMinutes,
-    required int sessionsBeforeLongBreak,
-  }) async {
-    updateDraftSettings(
-      workDurationMinutes: workDurationMinutes,
-      shortBreakMinutes: shortBreakMinutes,
-      longBreakMinutes: longBreakMinutes,
-      sessionsBeforeLongBreak: sessionsBeforeLongBreak,
-    );
 
     try {
       await repository.saveSettings(
@@ -230,6 +287,7 @@ class PomodoroCubit extends Cubit<PomodoroState> {
         longBreakMinutes: longBreakMinutes,
         sessionsBeforeLongBreak: sessionsBeforeLongBreak,
       );
+      await _persistState();
     } catch (e) {
       emit(state.copyWith(errorMessage: e.toString()));
     }

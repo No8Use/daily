@@ -96,6 +96,12 @@ class PomodoroSettings extends Table {
   IntColumn get shortBreakMinutes => integer().withDefault(const Constant(5))();
   IntColumn get longBreakMinutes => integer().withDefault(const Constant(15))();
   IntColumn get sessionsBeforeLongBreak => integer().withDefault(const Constant(4))();
+  IntColumn get sessionElapsedSeconds => integer().withDefault(const Constant(0))();
+  BoolColumn get isSessionActive => boolean().withDefault(const Constant(false))();
+  IntColumn get remainingSeconds => integer().withDefault(const Constant(25 * 60))();
+  TextColumn get mode => text().withDefault(const Constant('work'))();
+  TextColumn get status => text().withDefault(const Constant('idle'))();
+  DateTimeColumn get lastUpdatedTime => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -134,12 +140,31 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
+        },
+        onCreate: (m) async {
+          await m.createAll();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            try {
+              await m.createTable(pomodoroSettings);
+              await m.createTable(pomodoroLogs);
+            } catch (_) {}
+            try {
+              await m.addColumn(pomodoroSettings, pomodoroSettings.sessionElapsedSeconds);
+              await m.addColumn(pomodoroSettings, pomodoroSettings.isSessionActive);
+              await m.addColumn(pomodoroSettings, pomodoroSettings.remainingSeconds);
+              await m.addColumn(pomodoroSettings, pomodoroSettings.mode);
+              await m.addColumn(pomodoroSettings, pomodoroSettings.status);
+              await m.addColumn(pomodoroSettings, pomodoroSettings.lastUpdatedTime);
+            } catch (_) {}
+          }
         },
       );
 }

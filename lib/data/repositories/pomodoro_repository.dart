@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:daily/data/database/app_database.dart';
 import 'package:daily/utils/date_utils.dart';
 import 'package:daily/utils/image_storage_service.dart';
@@ -29,6 +27,11 @@ class PomodoroRepository {
             shortBreakMinutes: Value(5),
             longBreakMinutes: Value(15),
             sessionsBeforeLongBreak: Value(4),
+            sessionElapsedSeconds: Value(0),
+            isSessionActive: Value(false),
+            remainingSeconds: Value(25 * 60),
+            mode: Value('work'),
+            status: Value('idle'),
           ),
         );
 
@@ -62,6 +65,42 @@ class PomodoroRepository {
               sessionsBeforeLongBreak: Value(sessionsBeforeLongBreak),
             ),
           );
+    }
+  }
+
+  Future<void> saveTimerState({
+    required int workDurationMinutes,
+    required int shortBreakMinutes,
+    required int longBreakMinutes,
+    required int sessionsBeforeLongBreak,
+    required int sessionElapsedSeconds,
+    required bool isSessionActive,
+    required int remainingSeconds,
+    required String mode,
+    required String status,
+    required DateTime lastUpdatedTime,
+  }) async {
+    final existing = await db.select(db.pomodoroSettings).getSingleOrNull();
+
+    final companion = PomodoroSettingsCompanion(
+      workDurationMinutes: Value(workDurationMinutes),
+      shortBreakMinutes: Value(shortBreakMinutes),
+      longBreakMinutes: Value(longBreakMinutes),
+      sessionsBeforeLongBreak: Value(sessionsBeforeLongBreak),
+      sessionElapsedSeconds: Value(sessionElapsedSeconds),
+      isSessionActive: Value(isSessionActive),
+      remainingSeconds: Value(remainingSeconds),
+      mode: Value(mode),
+      status: Value(status),
+      lastUpdatedTime: Value(lastUpdatedTime),
+    );
+
+    if (existing == null) {
+      await db.into(db.pomodoroSettings).insert(
+            companion.copyWith(id: const Value(1)),
+          );
+    } else {
+      await db.update(db.pomodoroSettings).write(companion);
     }
   }
 

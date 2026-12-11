@@ -2464,6 +2464,76 @@ class $PomodoroSettingsTable extends PomodoroSettings
         requiredDuringInsert: false,
         defaultValue: const Constant(4),
       );
+  static const VerificationMeta _sessionElapsedSecondsMeta =
+      const VerificationMeta('sessionElapsedSeconds');
+  @override
+  late final GeneratedColumn<int> sessionElapsedSeconds = GeneratedColumn<int>(
+    'session_elapsed_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _isSessionActiveMeta = const VerificationMeta(
+    'isSessionActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isSessionActive = GeneratedColumn<bool>(
+    'is_session_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_session_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _remainingSecondsMeta = const VerificationMeta(
+    'remainingSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> remainingSeconds = GeneratedColumn<int>(
+    'remaining_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(25 * 60),
+  );
+  static const VerificationMeta _modeMeta = const VerificationMeta('mode');
+  @override
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+    'mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('work'),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('idle'),
+  );
+  static const VerificationMeta _lastUpdatedTimeMeta = const VerificationMeta(
+    'lastUpdatedTime',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastUpdatedTime =
+      GeneratedColumn<DateTime>(
+        'last_updated_time',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2471,6 +2541,12 @@ class $PomodoroSettingsTable extends PomodoroSettings
     shortBreakMinutes,
     longBreakMinutes,
     sessionsBeforeLongBreak,
+    sessionElapsedSeconds,
+    isSessionActive,
+    remainingSeconds,
+    mode,
+    status,
+    lastUpdatedTime,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2523,6 +2599,54 @@ class $PomodoroSettingsTable extends PomodoroSettings
         ),
       );
     }
+    if (data.containsKey('session_elapsed_seconds')) {
+      context.handle(
+        _sessionElapsedSecondsMeta,
+        sessionElapsedSeconds.isAcceptableOrUnknown(
+          data['session_elapsed_seconds']!,
+          _sessionElapsedSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_session_active')) {
+      context.handle(
+        _isSessionActiveMeta,
+        isSessionActive.isAcceptableOrUnknown(
+          data['is_session_active']!,
+          _isSessionActiveMeta,
+        ),
+      );
+    }
+    if (data.containsKey('remaining_seconds')) {
+      context.handle(
+        _remainingSecondsMeta,
+        remainingSeconds.isAcceptableOrUnknown(
+          data['remaining_seconds']!,
+          _remainingSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('mode')) {
+      context.handle(
+        _modeMeta,
+        mode.isAcceptableOrUnknown(data['mode']!, _modeMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('last_updated_time')) {
+      context.handle(
+        _lastUpdatedTimeMeta,
+        lastUpdatedTime.isAcceptableOrUnknown(
+          data['last_updated_time']!,
+          _lastUpdatedTimeMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -2552,6 +2676,30 @@ class $PomodoroSettingsTable extends PomodoroSettings
         DriftSqlType.int,
         data['${effectivePrefix}sessions_before_long_break'],
       )!,
+      sessionElapsedSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}session_elapsed_seconds'],
+      )!,
+      isSessionActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_session_active'],
+      )!,
+      remainingSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remaining_seconds'],
+      )!,
+      mode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mode'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      lastUpdatedTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_updated_time'],
+      ),
     );
   }
 
@@ -2567,12 +2715,24 @@ class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
   final int shortBreakMinutes;
   final int longBreakMinutes;
   final int sessionsBeforeLongBreak;
+  final int sessionElapsedSeconds;
+  final bool isSessionActive;
+  final int remainingSeconds;
+  final String mode;
+  final String status;
+  final DateTime? lastUpdatedTime;
   const PomodoroSetting({
     required this.id,
     required this.workDurationMinutes,
     required this.shortBreakMinutes,
     required this.longBreakMinutes,
     required this.sessionsBeforeLongBreak,
+    required this.sessionElapsedSeconds,
+    required this.isSessionActive,
+    required this.remainingSeconds,
+    required this.mode,
+    required this.status,
+    this.lastUpdatedTime,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2582,6 +2742,14 @@ class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
     map['short_break_minutes'] = Variable<int>(shortBreakMinutes);
     map['long_break_minutes'] = Variable<int>(longBreakMinutes);
     map['sessions_before_long_break'] = Variable<int>(sessionsBeforeLongBreak);
+    map['session_elapsed_seconds'] = Variable<int>(sessionElapsedSeconds);
+    map['is_session_active'] = Variable<bool>(isSessionActive);
+    map['remaining_seconds'] = Variable<int>(remainingSeconds);
+    map['mode'] = Variable<String>(mode);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || lastUpdatedTime != null) {
+      map['last_updated_time'] = Variable<DateTime>(lastUpdatedTime);
+    }
     return map;
   }
 
@@ -2592,6 +2760,14 @@ class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
       shortBreakMinutes: Value(shortBreakMinutes),
       longBreakMinutes: Value(longBreakMinutes),
       sessionsBeforeLongBreak: Value(sessionsBeforeLongBreak),
+      sessionElapsedSeconds: Value(sessionElapsedSeconds),
+      isSessionActive: Value(isSessionActive),
+      remainingSeconds: Value(remainingSeconds),
+      mode: Value(mode),
+      status: Value(status),
+      lastUpdatedTime: lastUpdatedTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastUpdatedTime),
     );
   }
 
@@ -2610,6 +2786,14 @@ class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
       sessionsBeforeLongBreak: serializer.fromJson<int>(
         json['sessionsBeforeLongBreak'],
       ),
+      sessionElapsedSeconds: serializer.fromJson<int>(
+        json['sessionElapsedSeconds'],
+      ),
+      isSessionActive: serializer.fromJson<bool>(json['isSessionActive']),
+      remainingSeconds: serializer.fromJson<int>(json['remainingSeconds']),
+      mode: serializer.fromJson<String>(json['mode']),
+      status: serializer.fromJson<String>(json['status']),
+      lastUpdatedTime: serializer.fromJson<DateTime?>(json['lastUpdatedTime']),
     );
   }
   @override
@@ -2623,6 +2807,12 @@ class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
       'sessionsBeforeLongBreak': serializer.toJson<int>(
         sessionsBeforeLongBreak,
       ),
+      'sessionElapsedSeconds': serializer.toJson<int>(sessionElapsedSeconds),
+      'isSessionActive': serializer.toJson<bool>(isSessionActive),
+      'remainingSeconds': serializer.toJson<int>(remainingSeconds),
+      'mode': serializer.toJson<String>(mode),
+      'status': serializer.toJson<String>(status),
+      'lastUpdatedTime': serializer.toJson<DateTime?>(lastUpdatedTime),
     };
   }
 
@@ -2632,6 +2822,12 @@ class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
     int? shortBreakMinutes,
     int? longBreakMinutes,
     int? sessionsBeforeLongBreak,
+    int? sessionElapsedSeconds,
+    bool? isSessionActive,
+    int? remainingSeconds,
+    String? mode,
+    String? status,
+    Value<DateTime?> lastUpdatedTime = const Value.absent(),
   }) => PomodoroSetting(
     id: id ?? this.id,
     workDurationMinutes: workDurationMinutes ?? this.workDurationMinutes,
@@ -2639,6 +2835,14 @@ class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
     longBreakMinutes: longBreakMinutes ?? this.longBreakMinutes,
     sessionsBeforeLongBreak:
         sessionsBeforeLongBreak ?? this.sessionsBeforeLongBreak,
+    sessionElapsedSeconds: sessionElapsedSeconds ?? this.sessionElapsedSeconds,
+    isSessionActive: isSessionActive ?? this.isSessionActive,
+    remainingSeconds: remainingSeconds ?? this.remainingSeconds,
+    mode: mode ?? this.mode,
+    status: status ?? this.status,
+    lastUpdatedTime: lastUpdatedTime.present
+        ? lastUpdatedTime.value
+        : this.lastUpdatedTime,
   );
   PomodoroSetting copyWithCompanion(PomodoroSettingsCompanion data) {
     return PomodoroSetting(
@@ -2655,6 +2859,20 @@ class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
       sessionsBeforeLongBreak: data.sessionsBeforeLongBreak.present
           ? data.sessionsBeforeLongBreak.value
           : this.sessionsBeforeLongBreak,
+      sessionElapsedSeconds: data.sessionElapsedSeconds.present
+          ? data.sessionElapsedSeconds.value
+          : this.sessionElapsedSeconds,
+      isSessionActive: data.isSessionActive.present
+          ? data.isSessionActive.value
+          : this.isSessionActive,
+      remainingSeconds: data.remainingSeconds.present
+          ? data.remainingSeconds.value
+          : this.remainingSeconds,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      status: data.status.present ? data.status.value : this.status,
+      lastUpdatedTime: data.lastUpdatedTime.present
+          ? data.lastUpdatedTime.value
+          : this.lastUpdatedTime,
     );
   }
 
@@ -2665,7 +2883,13 @@ class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
           ..write('workDurationMinutes: $workDurationMinutes, ')
           ..write('shortBreakMinutes: $shortBreakMinutes, ')
           ..write('longBreakMinutes: $longBreakMinutes, ')
-          ..write('sessionsBeforeLongBreak: $sessionsBeforeLongBreak')
+          ..write('sessionsBeforeLongBreak: $sessionsBeforeLongBreak, ')
+          ..write('sessionElapsedSeconds: $sessionElapsedSeconds, ')
+          ..write('isSessionActive: $isSessionActive, ')
+          ..write('remainingSeconds: $remainingSeconds, ')
+          ..write('mode: $mode, ')
+          ..write('status: $status, ')
+          ..write('lastUpdatedTime: $lastUpdatedTime')
           ..write(')'))
         .toString();
   }
@@ -2677,6 +2901,12 @@ class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
     shortBreakMinutes,
     longBreakMinutes,
     sessionsBeforeLongBreak,
+    sessionElapsedSeconds,
+    isSessionActive,
+    remainingSeconds,
+    mode,
+    status,
+    lastUpdatedTime,
   );
   @override
   bool operator ==(Object other) =>
@@ -2686,7 +2916,13 @@ class PomodoroSetting extends DataClass implements Insertable<PomodoroSetting> {
           other.workDurationMinutes == this.workDurationMinutes &&
           other.shortBreakMinutes == this.shortBreakMinutes &&
           other.longBreakMinutes == this.longBreakMinutes &&
-          other.sessionsBeforeLongBreak == this.sessionsBeforeLongBreak);
+          other.sessionsBeforeLongBreak == this.sessionsBeforeLongBreak &&
+          other.sessionElapsedSeconds == this.sessionElapsedSeconds &&
+          other.isSessionActive == this.isSessionActive &&
+          other.remainingSeconds == this.remainingSeconds &&
+          other.mode == this.mode &&
+          other.status == this.status &&
+          other.lastUpdatedTime == this.lastUpdatedTime);
 }
 
 class PomodoroSettingsCompanion extends UpdateCompanion<PomodoroSetting> {
@@ -2695,12 +2931,24 @@ class PomodoroSettingsCompanion extends UpdateCompanion<PomodoroSetting> {
   final Value<int> shortBreakMinutes;
   final Value<int> longBreakMinutes;
   final Value<int> sessionsBeforeLongBreak;
+  final Value<int> sessionElapsedSeconds;
+  final Value<bool> isSessionActive;
+  final Value<int> remainingSeconds;
+  final Value<String> mode;
+  final Value<String> status;
+  final Value<DateTime?> lastUpdatedTime;
   const PomodoroSettingsCompanion({
     this.id = const Value.absent(),
     this.workDurationMinutes = const Value.absent(),
     this.shortBreakMinutes = const Value.absent(),
     this.longBreakMinutes = const Value.absent(),
     this.sessionsBeforeLongBreak = const Value.absent(),
+    this.sessionElapsedSeconds = const Value.absent(),
+    this.isSessionActive = const Value.absent(),
+    this.remainingSeconds = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.status = const Value.absent(),
+    this.lastUpdatedTime = const Value.absent(),
   });
   PomodoroSettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -2708,6 +2956,12 @@ class PomodoroSettingsCompanion extends UpdateCompanion<PomodoroSetting> {
     this.shortBreakMinutes = const Value.absent(),
     this.longBreakMinutes = const Value.absent(),
     this.sessionsBeforeLongBreak = const Value.absent(),
+    this.sessionElapsedSeconds = const Value.absent(),
+    this.isSessionActive = const Value.absent(),
+    this.remainingSeconds = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.status = const Value.absent(),
+    this.lastUpdatedTime = const Value.absent(),
   });
   static Insertable<PomodoroSetting> custom({
     Expression<int>? id,
@@ -2715,6 +2969,12 @@ class PomodoroSettingsCompanion extends UpdateCompanion<PomodoroSetting> {
     Expression<int>? shortBreakMinutes,
     Expression<int>? longBreakMinutes,
     Expression<int>? sessionsBeforeLongBreak,
+    Expression<int>? sessionElapsedSeconds,
+    Expression<bool>? isSessionActive,
+    Expression<int>? remainingSeconds,
+    Expression<String>? mode,
+    Expression<String>? status,
+    Expression<DateTime>? lastUpdatedTime,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2724,6 +2984,13 @@ class PomodoroSettingsCompanion extends UpdateCompanion<PomodoroSetting> {
       if (longBreakMinutes != null) 'long_break_minutes': longBreakMinutes,
       if (sessionsBeforeLongBreak != null)
         'sessions_before_long_break': sessionsBeforeLongBreak,
+      if (sessionElapsedSeconds != null)
+        'session_elapsed_seconds': sessionElapsedSeconds,
+      if (isSessionActive != null) 'is_session_active': isSessionActive,
+      if (remainingSeconds != null) 'remaining_seconds': remainingSeconds,
+      if (mode != null) 'mode': mode,
+      if (status != null) 'status': status,
+      if (lastUpdatedTime != null) 'last_updated_time': lastUpdatedTime,
     });
   }
 
@@ -2733,6 +3000,12 @@ class PomodoroSettingsCompanion extends UpdateCompanion<PomodoroSetting> {
     Value<int>? shortBreakMinutes,
     Value<int>? longBreakMinutes,
     Value<int>? sessionsBeforeLongBreak,
+    Value<int>? sessionElapsedSeconds,
+    Value<bool>? isSessionActive,
+    Value<int>? remainingSeconds,
+    Value<String>? mode,
+    Value<String>? status,
+    Value<DateTime?>? lastUpdatedTime,
   }) {
     return PomodoroSettingsCompanion(
       id: id ?? this.id,
@@ -2741,6 +3014,13 @@ class PomodoroSettingsCompanion extends UpdateCompanion<PomodoroSetting> {
       longBreakMinutes: longBreakMinutes ?? this.longBreakMinutes,
       sessionsBeforeLongBreak:
           sessionsBeforeLongBreak ?? this.sessionsBeforeLongBreak,
+      sessionElapsedSeconds:
+          sessionElapsedSeconds ?? this.sessionElapsedSeconds,
+      isSessionActive: isSessionActive ?? this.isSessionActive,
+      remainingSeconds: remainingSeconds ?? this.remainingSeconds,
+      mode: mode ?? this.mode,
+      status: status ?? this.status,
+      lastUpdatedTime: lastUpdatedTime ?? this.lastUpdatedTime,
     );
   }
 
@@ -2764,6 +3044,26 @@ class PomodoroSettingsCompanion extends UpdateCompanion<PomodoroSetting> {
         sessionsBeforeLongBreak.value,
       );
     }
+    if (sessionElapsedSeconds.present) {
+      map['session_elapsed_seconds'] = Variable<int>(
+        sessionElapsedSeconds.value,
+      );
+    }
+    if (isSessionActive.present) {
+      map['is_session_active'] = Variable<bool>(isSessionActive.value);
+    }
+    if (remainingSeconds.present) {
+      map['remaining_seconds'] = Variable<int>(remainingSeconds.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(mode.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (lastUpdatedTime.present) {
+      map['last_updated_time'] = Variable<DateTime>(lastUpdatedTime.value);
+    }
     return map;
   }
 
@@ -2774,7 +3074,13 @@ class PomodoroSettingsCompanion extends UpdateCompanion<PomodoroSetting> {
           ..write('workDurationMinutes: $workDurationMinutes, ')
           ..write('shortBreakMinutes: $shortBreakMinutes, ')
           ..write('longBreakMinutes: $longBreakMinutes, ')
-          ..write('sessionsBeforeLongBreak: $sessionsBeforeLongBreak')
+          ..write('sessionsBeforeLongBreak: $sessionsBeforeLongBreak, ')
+          ..write('sessionElapsedSeconds: $sessionElapsedSeconds, ')
+          ..write('isSessionActive: $isSessionActive, ')
+          ..write('remainingSeconds: $remainingSeconds, ')
+          ..write('mode: $mode, ')
+          ..write('status: $status, ')
+          ..write('lastUpdatedTime: $lastUpdatedTime')
           ..write(')'))
         .toString();
   }
@@ -4767,6 +5073,12 @@ typedef $$PomodoroSettingsTableCreateCompanionBuilder =
       Value<int> shortBreakMinutes,
       Value<int> longBreakMinutes,
       Value<int> sessionsBeforeLongBreak,
+      Value<int> sessionElapsedSeconds,
+      Value<bool> isSessionActive,
+      Value<int> remainingSeconds,
+      Value<String> mode,
+      Value<String> status,
+      Value<DateTime?> lastUpdatedTime,
     });
 typedef $$PomodoroSettingsTableUpdateCompanionBuilder =
     PomodoroSettingsCompanion Function({
@@ -4775,6 +5087,12 @@ typedef $$PomodoroSettingsTableUpdateCompanionBuilder =
       Value<int> shortBreakMinutes,
       Value<int> longBreakMinutes,
       Value<int> sessionsBeforeLongBreak,
+      Value<int> sessionElapsedSeconds,
+      Value<bool> isSessionActive,
+      Value<int> remainingSeconds,
+      Value<String> mode,
+      Value<String> status,
+      Value<DateTime?> lastUpdatedTime,
     });
 
 class $$PomodoroSettingsTableFilterComposer
@@ -4808,6 +5126,36 @@ class $$PomodoroSettingsTableFilterComposer
 
   ColumnFilters<int> get sessionsBeforeLongBreak => $composableBuilder(
     column: $table.sessionsBeforeLongBreak,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sessionElapsedSeconds => $composableBuilder(
+    column: $table.sessionElapsedSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isSessionActive => $composableBuilder(
+    column: $table.isSessionActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remainingSeconds => $composableBuilder(
+    column: $table.remainingSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastUpdatedTime => $composableBuilder(
+    column: $table.lastUpdatedTime,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4845,6 +5193,36 @@ class $$PomodoroSettingsTableOrderingComposer
     column: $table.sessionsBeforeLongBreak,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get sessionElapsedSeconds => $composableBuilder(
+    column: $table.sessionElapsedSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isSessionActive => $composableBuilder(
+    column: $table.isSessionActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get remainingSeconds => $composableBuilder(
+    column: $table.remainingSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastUpdatedTime => $composableBuilder(
+    column: $table.lastUpdatedTime,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PomodoroSettingsTableAnnotationComposer
@@ -4876,6 +5254,32 @@ class $$PomodoroSettingsTableAnnotationComposer
 
   GeneratedColumn<int> get sessionsBeforeLongBreak => $composableBuilder(
     column: $table.sessionsBeforeLongBreak,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sessionElapsedSeconds => $composableBuilder(
+    column: $table.sessionElapsedSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isSessionActive => $composableBuilder(
+    column: $table.isSessionActive,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get remainingSeconds => $composableBuilder(
+    column: $table.remainingSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastUpdatedTime => $composableBuilder(
+    column: $table.lastUpdatedTime,
     builder: (column) => column,
   );
 }
@@ -4922,12 +5326,24 @@ class $$PomodoroSettingsTableTableManager
                 Value<int> shortBreakMinutes = const Value.absent(),
                 Value<int> longBreakMinutes = const Value.absent(),
                 Value<int> sessionsBeforeLongBreak = const Value.absent(),
+                Value<int> sessionElapsedSeconds = const Value.absent(),
+                Value<bool> isSessionActive = const Value.absent(),
+                Value<int> remainingSeconds = const Value.absent(),
+                Value<String> mode = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> lastUpdatedTime = const Value.absent(),
               }) => PomodoroSettingsCompanion(
                 id: id,
                 workDurationMinutes: workDurationMinutes,
                 shortBreakMinutes: shortBreakMinutes,
                 longBreakMinutes: longBreakMinutes,
                 sessionsBeforeLongBreak: sessionsBeforeLongBreak,
+                sessionElapsedSeconds: sessionElapsedSeconds,
+                isSessionActive: isSessionActive,
+                remainingSeconds: remainingSeconds,
+                mode: mode,
+                status: status,
+                lastUpdatedTime: lastUpdatedTime,
               ),
           createCompanionCallback:
               ({
@@ -4936,12 +5352,24 @@ class $$PomodoroSettingsTableTableManager
                 Value<int> shortBreakMinutes = const Value.absent(),
                 Value<int> longBreakMinutes = const Value.absent(),
                 Value<int> sessionsBeforeLongBreak = const Value.absent(),
+                Value<int> sessionElapsedSeconds = const Value.absent(),
+                Value<bool> isSessionActive = const Value.absent(),
+                Value<int> remainingSeconds = const Value.absent(),
+                Value<String> mode = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> lastUpdatedTime = const Value.absent(),
               }) => PomodoroSettingsCompanion.insert(
                 id: id,
                 workDurationMinutes: workDurationMinutes,
                 shortBreakMinutes: shortBreakMinutes,
                 longBreakMinutes: longBreakMinutes,
                 sessionsBeforeLongBreak: sessionsBeforeLongBreak,
+                sessionElapsedSeconds: sessionElapsedSeconds,
+                isSessionActive: isSessionActive,
+                remainingSeconds: remainingSeconds,
+                mode: mode,
+                status: status,
+                lastUpdatedTime: lastUpdatedTime,
               ),
           withReferenceMapper: (p0) => p0
               .map(
