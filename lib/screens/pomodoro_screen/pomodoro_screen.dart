@@ -5,9 +5,27 @@ import 'package:daily/cubits/pomodoro/pomodoro_state.dart';
 import 'package:daily/utils/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
-class PomodoroScreen extends StatelessWidget {
+class PomodoroScreen extends StatefulWidget {
   const PomodoroScreen({super.key});
+
+  @override
+  State<PomodoroScreen> createState() => _PomodoroScreenState();
+}
+
+class _PomodoroScreenState extends State<PomodoroScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WakelockPlus.enable();
+  }
+
+  @override
+  void dispose() {
+    WakelockPlus.disable();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -123,67 +141,70 @@ class PomodoroScreen extends StatelessWidget {
                             ),
 
                           // Circular Progress & Main Timer
-                          // In Focus mode (isRunning == true), timer circle gets lower opacity (0.45)
-                          AnimatedOpacity(
-                            duration: const Duration(milliseconds: 300),
-                            opacity: isRunning ? 0.8 : 0.9,
-                            child: GestureDetector(
-                              onTap: () {
-                                if (isRunning) {
-                                  cubit.pause();
-                                } else {
-                                  cubit.start();
-                                }
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 250),
-                                width: 250,
-                                height: 250,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: const Color(0xFF14141B)
-                                      .withValues(alpha: 0.45),
-                                  border: Border.all(
-                                    color: isRunning
-                                        ? modeColor.withValues(alpha: 0.6)
-                                        : modeColor.withValues(alpha: 0.25),
-                                    width: 2,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.6),
-                                      blurRadius: 24,
-                                      offset: const Offset(0, 10),
-                                    ),
-                                    BoxShadow(
-                                      color: modeColor.withValues(
-                                        alpha: isRunning ? 0.25 : 0.1,
-                                      ),
-                                      blurRadius: isRunning ? 28 : 16,
-                                      spreadRadius: isRunning ? 2 : -2,
-                                    ),
-                                  ],
+                          // When running (isRunning == true), background, border, shadows, play icon, and subtitle fade to 0.0 opacity,
+                          // leaving only the timer text and CircularProgressIndicator visible.
+                          GestureDetector(
+                            onTap: () {
+                              if (isRunning) {
+                                cubit.pause();
+                              } else {
+                                cubit.start();
+                              }
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 250),
+                              width: 250,
+                              height: 250,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: const Color(0xFF14141B)
+                                    .withValues(alpha: isRunning ? 0.0 : 0.45),
+                                border: Border.all(
+                                  color: isRunning
+                                      ? Colors.transparent
+                                      : modeColor.withValues(alpha: 0.25),
+                                  width: 2,
                                 ),
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    SizedBox(
-                                      width: 226,
-                                      height: 226,
-                                      child: CircularProgressIndicator(
-                                        value: state.progress,
-                                        strokeWidth: 9,
-                                        backgroundColor:
-                                            modeColor.withValues(alpha: 0.12),
-                                        color: modeColor,
-                                        strokeCap: StrokeCap.round,
-                                      ),
+                                boxShadow: isRunning
+                                    ? []
+                                    : [
+                                        BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.6),
+                                          blurRadius: 24,
+                                          offset: const Offset(0, 10),
+                                        ),
+                                        BoxShadow(
+                                          color: modeColor.withValues(
+                                            alpha: 0.1,
+                                          ),
+                                          blurRadius: 16,
+                                          spreadRadius: -2,
+                                        ),
+                                      ],
+                              ),
+                              child: Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 226,
+                                    height: 226,
+                                    child: CircularProgressIndicator(
+                                      value: state.progress,
+                                      strokeWidth: 9,
+                                      backgroundColor:
+                                          modeColor.withValues(alpha: 0.12),
+                                      color: modeColor,
+                                      strokeCap: StrokeCap.round,
                                     ),
-                                    Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
+                                  ),
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      AnimatedOpacity(
+                                        duration: const Duration(milliseconds: 250),
+                                        opacity: isRunning ? 0.0 : 1.0,
+                                        child: Icon(
                                           isRunning
                                               ? Icons.pause_rounded
                                               : Icons.play_arrow_rounded,
@@ -191,27 +212,31 @@ class PomodoroScreen extends StatelessWidget {
                                           color:
                                               modeColor.withValues(alpha: 0.85),
                                         ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          state.remainingFormatted,
-                                          style: const TextStyle(
-                                            fontSize: 48,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white,
-                                            fontFeatures: [
-                                              FontFeature.tabularFigures()
-                                            ],
-                                            shadows: [
-                                              Shadow(
-                                                color: Colors.black87,
-                                                blurRadius: 10,
-                                                offset: Offset(0, 4),
-                                              ),
-                                            ],
-                                          ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        state.remainingFormatted,
+                                        style: const TextStyle(
+                                          fontSize: 48,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures()
+                                          ],
+                                          shadows: [
+                                            Shadow(
+                                              color: Colors.black87,
+                                              blurRadius: 10,
+                                              offset: Offset(0, 4),
+                                            ),
+                                          ],
                                         ),
-                                        const SizedBox(height: 6),
-                                        Text(
+                                      ),
+                                      const SizedBox(height: 6),
+                                      AnimatedOpacity(
+                                        duration: const Duration(milliseconds: 250),
+                                        opacity: isRunning ? 0.0 : 1.0,
+                                        child: Text(
                                           state.mode == PomodoroMode.work
                                               ? 'Сессия ${(state.completedCycles % state.sessionsBeforeLongBreak) + 1} из ${state.sessionsBeforeLongBreak}'
                                               : 'Перерыв',
@@ -222,10 +247,10 @@ class PomodoroScreen extends StatelessWidget {
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
                           ),
